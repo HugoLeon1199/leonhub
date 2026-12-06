@@ -1,0 +1,55 @@
+name: VGS note bridge
+
+# The daily AI note (data/watch/vgs_note.json) is written by a Claude cloud
+# scheduled task. If that session may only push to claude/* branches, it
+# pushes to claude/vgs-note-<date>; this copies the note alone onto master
+# after checking its shape, then deletes the branch. Nothing else from the
+# branch is taken.
+on:
+  push:
+    branches: ["claude/vgs-note-*"]
+
+concurrency:
+  group: vgs-note-bridge
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Take the note from the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git fetch origin "$BRANCH"
+          git checkout "origin/$BRANCH" -- data/watch/vgs_note.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("data/watch/vgs_note.json", encoding="utf-8"))
+          assert set(d) == {"s", "date", "session", "by", "core", "trade", "text", "news", "checked"}, sorted(d)
+          assert d["s"] == "VGS" and isinstance(d["text"], list) and 1 <= len(d["text"]) <= 5
+          print(d["date"], d["core"], d["trade"])
+          PY
+      - name: Commit to master and delete the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/watch/vgs_note.json
+          if ! git diff --staged --quiet; then
+            git commit -m "data: VGS AI note via $BRANCH"
+            for attempt in 1 2 3; do
+              git push origin HEAD:master && break
+              git pull --rebase origin master || exit 1
+            done
+          fi
+          git push origin --delete "$BRANCH" || true
