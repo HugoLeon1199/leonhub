@@ -4,7 +4,6 @@
  "exch": "HNX",
  "as_of": "2026-12-06",
  "based_on": "Báo cáo tài chính quý 3/2026 và giá phiên 4/12/2026",
- "by": "Claude (AI), soát lại sau mỗi báo cáo quý",
  "split": {
   "core": 70,
   "trade": 30
@@ -177,5 +176,35 @@
   "free_float": 55.0,
   "foreign": 0.3
  },
- "whales": "Nhóm cổ đông lớn (bà Thủy, bà Huyền, ông Khánh) giữ 39,06%. Từ đầu năm 2026 chưa có giao dịch nào của họ; lần cuối là 19/8/2025."
+ "view": {
+  "as_of": "2026-12-06",
+  "sum": "VGS làm ăn có lãi, đang bị định giá rất rẻ (P/E {pe} lần) và người trong cuộc không bán. Nhưng rẻ có lý do: hơn một phần ba lãi năm nay đến từ công ty liên kết, tiền thật thu về chậm, và công ty đang ôm một dự án bất động sản gấp năm lần vốn hóa. Vì vậy chỉ gom dần từng phần, không dồn tiền một lần, không mua đuổi. Báo cáo quý 4/2026 (cuối tháng 1/2027) sẽ quyết định có mua thêm hay không.",
+  "fa": [
+   [
+    "+",
+    "Rẻ: P/E {pe} lần, trong khi mức thường thấy từ 2018 là 7,3. P/B {pb}, cổ tức khoảng {dy}% một năm."
+   ],
+   [
+    "+",
+    "Lãi tăng mạnh: 9 tháng 2026 lãi 199 tỷ (+43%), đã gần gấp đôi kế hoạch cả năm. ROE 19%, cao hơn hẳn mức 12% quen thuộc."
+   ],
+   [
+    "+",
+    "Người trong cuộc không bán: nhóm cổ đông lớn nắm 39%, chưa bán cổ phiếu nào trong năm 2026."
+   ],
+   [
+    "−",
+    "Lãi chưa chắc: hơn một phần ba lãi đến từ công ty liên kết (Sản xuất Thép Việt Đức). Lãi từ mảng thép của chính công ty giảm 13%."
+   ],
+   [
+    "−",
+    "Tiền thật về ít: 9 tháng chỉ thu 60 tỷ từ kinh doanh, cùng kỳ là 609 tỷ, vì tồn kho và khoản phải thu phình ra. Vay ngắn hạn lên 1.200 tỷ, nhưng có 1.100 tỷ tiền gửi nên nợ ròng gần bằng 0."
+   ],
+   [
+    "−",
+    "Rủi ro bất động sản: dự án Legend City 6.269 tỷ, gấp năm lần vốn hóa. Ngày 25/11/2026 công ty vừa lấy ý kiến cổ đông để sửa ngành nghề kinh doanh."
+   ]
+  ],
+  "fa_end": "Rẻ, nhưng chưa đủ chắc để dồn tiền. Mua từng phần, chờ quý 4 xác nhận lãi lõi và dòng tiền rồi mới mua tiếp."
+ }
 }

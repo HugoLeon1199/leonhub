@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>VGS: theo dõi để mua — LEON Hub</title>
-<meta name="description" content="Theo dõi cổ phiếu VGS (Ống thép Việt - Đức, HNX): giá cập nhật mỗi giờ trong phiên, vùng mua theo kế hoạch, quy tắc công khai, số cơ bản và ghi chú hằng ngày của AI.">
+<meta name="description" content="Theo dõi cổ phiếu VGS (Ống thép Việt - Đức, HNX): giá cập nhật mỗi giờ trong phiên, vùng mua theo kế hoạch, phân tích cơ bản, kỹ thuật và dòng tiền.">
 
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("leon_theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 
@@ -56,6 +56,14 @@ a{color:var(--accent)}
 .note p{margin:0 0 6px; font-size:13.5px; max-width:86ch}
 .note .meta{font-size:11.5px; color:var(--muted); margin:4px 0 0}
 .note.stale{border-color:var(--warn)}
+.note .sess{font-size:12.5px; color:var(--muted); margin:6px 0 0}
+.why2{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:10px; margin-bottom:16px}
+.why2 h3{font-size:13.5px; margin:2px 0 8px}
+.why2 ul{list-style:none; margin:0; padding:0}
+.why2 li{position:relative; padding-left:17px; margin:0 0 7px; font-size:13px; line-height:1.5}
+.why2 li::before{position:absolute; left:0; top:0; font-weight:800}
+.why2 li.p::before{content:"+"; color:var(--pos)} .why2 li.m::before{content:"−"; color:var(--neg)}
+.why2 .end{border-top:1px solid var(--line); padding-top:8px; margin:4px 0 2px; font-size:13px; font-weight:600}
 
 section{margin-bottom:26px}
 h2.sec{font-size:14px; margin:0 0 3px; font-weight:600}
@@ -102,7 +110,6 @@ tr:last-child td{border-bottom:0}
 .tile .n{font-size:11.5px; color:var(--muted); display:block; margin-top:3px}
 
 ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px}
-.money{margin-top:10px} .money h3{font-size:13px; margin:0 0 6px; font-weight:700}
 .tools.layers button{font-size:11.5px}
 .facts{margin:8px 0 2px; font-size:12.5px; color:var(--muted)} .facts b{color:var(--text); font-variant-numeric:tabular-nums}
 ul.news{list-style:none; margin:0; padding:0}
@@ -133,12 +140,9 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
 <body>
 <div class="page" id="body">
   <h1>VGS · Ống thép Việt - Đức VG PIPE · HNX</h1>
-  <p class="sub">Giá cập nhật mỗi giờ trong phiên. Mua hay chờ do quy tắc tính từ giá mới nhất; AI ghi chú sau mỗi phiên.</p>
+  <p class="sub">Giá cập nhật mỗi giờ trong phiên. Mua hay chờ tính lại theo giá mới nhất.</p>
 
   <div class="quote" id="quote"><span class="p">…</span></div>
-
-  <div class="verdicts" id="verdicts"></div>
-  <div class="note" id="note"></div>
 
   <section>
     <h2 class="sec">Giới thiệu</h2>
@@ -146,9 +150,14 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
   </section>
 
   <section>
-    <h2 class="sec">Giá và các vùng mua</h2>
-    <p class="cap">Xanh lá: vùng mua dài hạn phần 1. Xanh dương: vùng mua lướt. Thanh ngang bên phải: tiền khớp ở từng mức giá trong khoảng đang xem, thanh cam là mức nhiều tiền nhất. Tam giác: phiên tiền lớn (khối lượng từ 2 lần trung bình 20 phiên), xanh là giá tăng, đỏ là giá giảm.</p>
-    <p class="cap">Kéo để dời biểu đồ, lăn chuột hoặc chụm hai ngón để phóng to, kéo cột giá bên phải để giãn giá, bấm đúp để về như cũ. Trên điện thoại, vuốt ngoài biểu đồ để cuộn trang.</p>
+    <h2 class="sec">Mua hay chờ</h2>
+    <div class="note" id="view"></div>
+    <div class="verdicts" id="verdicts"></div>
+    <div class="why2">
+      <div class="card pad"><h3>Cơ bản</h3><ul id="why-fa"></ul><p class="end" id="why-fa-end"></p></div>
+      <div class="card pad"><h3>Kỹ thuật và dòng tiền</h3><ul id="why-ta"></ul><p class="end" id="why-ta-end"></p></div>
+    </div>
+    <p class="cap">Xanh lá: vùng gom dài hạn. Xanh dương: vùng mua lướt. Thanh ngang bên phải: tiền khớp ở từng mức giá, thanh cam là mức nhiều tiền nhất. Tam giác: phiên tiền lớn, xanh là giá tăng, đỏ là giá giảm. Kéo, lăn chuột hoặc chụm hai ngón để xem gần; bấm đúp để về như cũ.</p>
     <div class="tools" role="group" aria-label="Khung thời gian">
       <button data-r="65">3 tháng</button><button data-r="130" aria-pressed="true">6 tháng</button>
       <button data-r="260">1 năm</button><button data-r="h">Theo giờ</button>
@@ -162,20 +171,11 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
       <div class="legend">
         <span><i style="background:var(--e20)"></i>EMA20</span><span><i style="background:var(--e50)"></i>EMA50</span>
         <span><i style="background:var(--e200)"></i>EMA200</span>
-        <span><i class="box" style="background:var(--zone-core)"></i>Mua dài hạn phần 1</span>
+        <span><i class="box" style="background:var(--zone-core)"></i>Gom dài hạn</span>
         <span><i class="box" style="background:var(--zone-trade)"></i>Mua lướt</span>
         <span><i style="background:var(--vw)"></i>Giá vốn từ đáy</span>
       </div>
     </div>
-    <div class="card pad money"><h3>Tiền lớn đang ở đâu</h3><ul class="plain" id="money"></ul>
-      <p class="facts">Không ai thấy được tài khoản của cá mập. Các dòng trên đọc dấu vết của họ qua giá và khối lượng.</p></div>
-  </section>
-
-  <section>
-    <h2 class="sec">Quy tắc và trạng thái lúc này</h2>
-    <p class="cap">"Đạt" là điều kiện đúng ngay lúc này. Điều kiện khối lượng chỉ chắc khi phiên đã đóng cửa.</p>
-    <div class="card wrap"><table id="rules" class="stack"></table></div>
-    <p class="cap" id="liq" style="margin-top:8px"></p>
   </section>
 
   <section>
@@ -194,6 +194,13 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
     <h2 class="sec">Giá trị theo ba kịch bản</h2>
     <p class="cap" id="scen-cap"></p>
     <div class="card wrap"><table id="scen" class="stack"></table></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Điều kiện mua bán chi tiết</h2>
+    <p class="cap">"Đạt" là điều kiện đúng ngay lúc này. Điều kiện khối lượng chỉ chắc khi phiên đã đóng cửa.</p>
+    <div class="card wrap"><table id="rules" class="stack"></table></div>
+    <p class="cap" id="liq" style="margin-top:8px"></p>
   </section>
 
   <section>
@@ -266,9 +273,9 @@ function verdicts(r){
   else {
     const toZone = pct(r.zoneHi, r.P), toBrk = pct(r.brk, r.P);
     trade = {cls:"wait", v:"CHỜ", p:`Chưa có điểm vào. Chờ giá lùi về ${fmt(r.zoneLo)}–${fmt(r.zoneHi)} (${sgn(toZone)}%), hoặc một phiên đóng cửa trên ${fmt(r.brk)} (${sgn(toBrk)}%) với khối lượng từ ${fmt(r.volNeed)} cổ phiếu.`,
-      why: r.upTrend ? "EMA20 đang trên EMA50: xu hướng ngắn còn đi lên." : "EMA20 đang dưới EMA50: lệnh mua điều chỉnh chưa dùng được."};
+      why: ""};
   }
-  const card = (k, s) => `<div class="verdict ${s.cls}"><div class="k">${k}</div><div class="v">${esc(s.v)}</div><p>${esc(s.p)}</p><div class="why">${esc(s.why)}</div></div>`;
+  const card = (k, s) => `<div class="verdict ${s.cls}"><div class="k">${k}</div><div class="v">${esc(s.v)}</div><p>${esc(s.p)}</p>${s.why ? `<div class="why">${esc(s.why)}</div>` : ""}</div>`;
   el("verdicts").innerHTML = card(`Phần dài hạn (khoảng ${PLAN.split.core}% số tiền)`, core) + card(`Phần lướt sóng (khoảng ${PLAN.split.trade}%)`, trade);
 }
 
@@ -300,15 +307,47 @@ function header(){
     `<span class="t">Phiên ${dmy(L.d)} · KL ${fmt(L.v)} · cập nhật ${when} (giờ Việt Nam) · nguồn ${esc(W.src.d)}</span>`;
 }
 
-function note(){
-  const box = el("note");
-  if (!NOTE){ box.innerHTML = '<h2>Ghi chú của AI</h2><p class="dim">Chưa có ghi chú.</p>'; return; }
-  const days = (Date.now() - new Date(NOTE.date + "T17:00:00+07:00")) / 864e5;
-  box.classList.toggle("stale", days > 4);
-  box.innerHTML = `<h2>Ghi chú của AI sau phiên ${dmy(NOTE.session)}</h2>` +
-    NOTE.text.map(p => `<p>${esc(p)}</p>`).join("") +
-    `<p class="meta">${esc(NOTE.by)} viết ngày ${dmy(NOTE.date)}. Dài hạn: <b>${esc(NOTE.core)}</b> · Lướt: <b>${esc(NOTE.trade)}</b>.` +
-    (days > 4 ? ' <span class="warn">Ghi chú đã cũ hơn 4 ngày: tin vào bảng quy tắc ở dưới, nó tính theo giá mới nhất.</span>' : "") + "</p>";
+// Fill {pe}, {pb}, {dy}, {P} in the plan's hand-written text with live numbers.
+function live(text, r){
+  const v = {P:fmt(r.P), pe:fmt(r.P / PLAN.eps_ttm, 2), pb:fmt(r.P / PLAN.bvps, 2), dy:fmt(PLAN.dps / r.P * 100, 1), brk:fmt(r.brk)};
+  return esc(text).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+}
+function view(r){
+  const V = PLAN.view, box = el("view");
+  let html = `<h2>Nhận định</h2><p>${live(V.sum, r)}</p>`;
+  if (NOTE) {
+    const days = (Date.now() - new Date(NOTE.date + "T17:00:00+07:00")) / 864e5;
+    if (days <= 4) html += `<p class="sess"><b>Phiên ${dmy(NOTE.session)}:</b> ${esc(NOTE.text.join(" "))}</p>`;
+  }
+  box.innerHTML = html;
+}
+function why(r){
+  const V = PLAN.view, I = W.ind, m = MONEY, c = m.cost;
+  const li = ([sg, t]) => `<li class="${sg === "+" ? "p" : "m"}">${t}</li>`;
+  el("why-fa").innerHTML = V.fa.map(([sg, t]) => li([sg, live(t, r)])).join("");
+  el("why-fa-end").innerHTML = live(V.fa_end, r);
+  const up = I.ema20 > I.ema50, above200 = r.P > I.ema200, fromLow = pct(r.P, c.low), vsCost = pct(r.P, c.now);
+  const sp = m.since.poc, yp = m.year.poc, ypMid = (yp.p0 + yp.p1) / 2;
+  const ta = [
+    [up ? "+" : "−", `Sóng ngắn ${up ? "đang lên" : "đang xuống"}: EMA20 ${up ? "trên" : "dưới"} EMA50. Từ đáy ${fmt(c.low)} (${dmy(c.date)}) giá đã hồi ${fmt(fromLow, 0)}%.` +
+      (I.rsi14 > 70 ? ` RSI ${fmt(I.rsi14, 1)}: đang nóng, dễ chững lại.` : I.rsi14 < 30 ? ` RSI ${fmt(I.rsi14, 1)}: đã bán quá đà.` : "")],
+    [above200 ? "+" : "−", above200
+      ? `Giá đã trên EMA200 (${fmt(I.ema200)}): xu hướng dài đã quay lên.`
+      : `Giá còn dưới EMA200 (${fmt(I.ema200)}): xu hướng dài chưa đảo chiều. Cửa phải qua là ${fmt(r.brk)}.`],
+    [vsCost >= 0 ? "+" : "−", `Người mua từ đáy có giá vốn khoảng <b>${fmt(c.now)}</b>, đang ${vsCost >= 0 ? "lãi" : "lỗ"} ${fmt(Math.abs(vsCost), 1)}%. ` +
+      `Tiền vào nhiều nhất ở <b>${fmt(sp.p0)}–${fmt(sp.p1)}</b> (${fmt(sp.v)} tỷ): ${sp.p1 <= r.P ? "vùng đỡ gần nhất" : "giá đang dưới vùng này, nó thành vùng cản"}.`],
+    [m.nUp > m.nDn ? "+" : "−", `60 phiên qua có ${m.nUp} phiên tiền lớn mua, ${m.nDn} phiên tiền lớn bán` +
+      (m.updown ? `; khối lượng ngày tăng gấp ${fmt(m.updown, 2)} lần ngày giảm.` : ".") + (m.nUp > m.nDn ? " Tiền đang vào." : " Tiền đang ra.")],
+    yp.p0 > r.P
+      ? ["−", `Phía trên còn hàng kẹt: cả năm qua tiền khớp nhiều nhất ở ${fmt(yp.p0)}–${fmt(yp.p1)} (${fmt(yp.v)} tỷ). Người mua ở đó đang lỗ khoảng ${fmt(Math.abs(pct(r.P, ypMid)), 0)}%, sẽ bán khi giá về gần.`]
+      : ["+", `Giá đã qua vùng khớp nhiều nhất cả năm (${fmt(yp.p0)}–${fmt(yp.p1)}): phía trên ít hàng kẹt.`],
+  ];
+  el("why-ta").innerHTML = ta.map(li).join("");
+  el("why-ta-end").innerHTML = above200
+    ? `Kỹ thuật đã ủng hộ: giá trên EMA200. Không mua đuổi khi giá đã chạy xa vùng đỡ.`
+    : up
+      ? `Kỹ thuật ủng hộ gom ở vùng đỡ, chưa ủng hộ mua đuổi. Tín hiệu mạnh hơn: một phiên đóng cửa trên ${fmt(r.brk)} với khối lượng từ ${fmt(r.volNeed)} cổ phiếu.`
+      : `Kỹ thuật chưa đẹp: sóng ngắn đi xuống, giá dưới EMA200. Chỉ gom ở vùng rẻ, chưa lướt.`;
 }
 
 // ---------- where the money traded ----------
@@ -354,21 +393,6 @@ function moneyFacts(){
     if (d[i][4] > d[i - 1][4]) upV += d[i][5]; else if (d[i][4] < d[i - 1][4]) dnV += d[i][5];
   }
   MONEY = {big, cost, since, year, nUp, nDn, lastBig, updown: dnV ? upV / dnV : null};
-}
-function moneyCard(r){
-  const m = MONEY, P = r.P, c = m.cost, vsCost = pct(P, c.now), yp = m.year.poc, sp = m.since.poc;
-  const lines = [
-    `Người mua từ đáy ${fmt(c.low)} (${dmy(c.date)}) có giá vốn trung bình <b>${fmt(c.now)}</b>. Giá hiện tại ${vsCost >= 0 ? "cao hơn" : "thấp hơn"} ${fmt(Math.abs(vsCost), 1)}%: họ đang ${vsCost >= 0 ? "lãi" : "lỗ"}.`,
-    `Từ đáy, tiền đổ vào nhiều nhất ở <b>${fmt(sp.p0)}–${fmt(sp.p1)}</b> (${fmt(sp.v)} tỷ). 70% tiền khớp nằm trong ${fmt(m.since.va[0])}–${fmt(m.since.va[1])}: vùng đỡ giá.`,
-    `Cả năm qua, tiền khớp nhiều nhất ở <b>${fmt(yp.p0)}–${fmt(yp.p1)}</b> (${fmt(yp.v)} tỷ).` + (yp.p0 > P
-      ? ` Người mua ở đó đang lỗ khoảng ${fmt(Math.abs(pct(P, (yp.p0 + yp.p1) / 2)), 0)}%, dễ bán ra khi giá lên gần.`
-      : " Giá đang ở trên vùng này."),
-    `60 phiên qua: <b>${m.nUp}</b> phiên tiền lớn mua vào, <b>${m.nDn}</b> phiên tiền lớn bán ra.` +
-      (m.lastBig != null ? ` Gần nhất ${dmy(W.d[m.lastBig][0])}, giá ${m.big.get(m.lastBig).up ? "tăng" : "giảm"}, khối lượng gấp ${fmt(m.big.get(m.lastBig).ratio, 1)} lần.` : "") +
-      (m.updown ? ` Khối lượng phiên tăng gấp ${fmt(m.updown, 2)} lần phiên giảm.` : ""),
-  ];
-  if (PLAN.whales) lines.push(esc(PLAN.whales));
-  el("money").innerHTML = lines.map(x => `<li>${x}</li>`).join("");
 }
 
 // ---------- price chart ----------
@@ -632,7 +656,7 @@ function intro(r){
 }
 
 function news(){
-  // The AI's daily note may carry fresh items; they go on top of the kept list.
+  // The daily note may carry fresh items; they go on top of the kept list.
   const seen = new Set(), rows = [];
   const fromNote = ((NOTE && NOTE.news) || []).map(n => ({d:n.date, g:"Mới", t:n.title, src:"", url:n.url, fresh:true}));
   for (const n of [...fromNote, ...NEWS]) {
@@ -653,7 +677,7 @@ function news(){
 function render(){
   const r = evaluate();
   moneyFacts();
-  header(); verdicts(r); note(); intro(r); rulesTable(r); news(); chart(r); moneyCard(r); fundamentals(r); scenarios(r); lists();
+  header(); intro(r); view(r); verdicts(r); why(r); chart(r); news(); fundamentals(r); scenarios(r); rulesTable(r); lists();
 }
 
 document.querySelectorAll(".tools button[data-r]").forEach(b => b.addEventListener("click", () => {

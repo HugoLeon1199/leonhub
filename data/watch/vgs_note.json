@@ -2,13 +2,12 @@
  "s": "VGS",
  "date": "2026-12-06",
  "session": "2026-12-04",
- "by": "Claude (AI)",
+ "by": "",
  "core": "GOM DẦN",
  "trade": "CHỜ",
  "text": [
-  "Giá 19.500, nằm trong vùng mua dài hạn phần 1 (17.800–19.500). Chưa có cổ phiếu thì mua phần 1: một phần ba tiền dài hạn, rải trong vùng, không mua đuổi trên 19.500.",
-  "Lướt: chờ. Mua khi giá lùi về 18.300–18.900, hoặc khi một phiên đóng cửa trên 20.100 với khối lượng từ 586.000 cổ phiếu.",
-  "Cần theo dõi: báo cáo quý 4/2026 (cuối tháng 1/2027) để quyết định phần 2."
+  "Tăng 2,1% lên 19.500, khối lượng 457.900 cổ phiếu, cao hơn trung bình 20 phiên khoảng 17%.",
+  "Giá chạm mép trên vùng gom phần 1 nhưng chưa qua 20.100, nên ai chưa có thì rải lệnh trong 17.800–19.500, không mua đuổi."
  ],
  "checked": "Số lấy từ data/watch/vgs.json và vgs_plan.json, phiên 4/12/2026.",
  "news": []
