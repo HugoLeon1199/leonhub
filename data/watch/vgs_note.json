@@ -6,9 +6,9 @@
  "core": "GOM DẦN",
  "trade": "CHỜ",
  "text": [
-  "Tăng 2,1% lên 19.500, khối lượng 457.900 cổ phiếu, cao hơn trung bình 20 phiên khoảng 17%.",
-  "Giá chạm mép trên vùng gom phần 1 nhưng chưa qua 20.100, nên ai chưa có thì rải lệnh trong 17.800–19.500, không mua đuổi."
+  "Cuối tuần, chưa có phiên mới sau phiên 4/12 (đóng cửa 19.500, khối lượng 457.900, cao hơn trung bình 20 phiên 17%), và chưa có tin mới về VGS.",
+  "Giá đang ở mép trên vùng gom 17.800–19.500, ai chưa có thì rải lệnh, không mua đuổi; phần lướt vẫn chờ."
  ],
- "checked": "Số lấy từ data/watch/vgs.json và vgs_plan.json, phiên 4/12/2026.",
+ "checked": "Số lấy từ data/watch/vgs.json và vgs_plan.json, phiên 4/12/2026; tin lấy từ vgs_news.json.",
  "news": []
 }
