@@ -72,6 +72,11 @@ h2.sec{font-size:14px; margin:0 0 3px; font-weight:600}
 .legend i.box{height:10px; width:12px}
 
 .chart{position:relative}
+.chart svg{touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none}
+.chart svg:active{cursor:grabbing}
+.chart.on-axis svg{cursor:ns-resize}
+.tools .zoom{display:inline-flex; gap:4px; margin-left:auto}
+.tools .zoom button[data-z="in"], .tools .zoom button[data-z="out"]{min-width:30px; font-weight:700}
 svg{display:block; width:100%; overflow:visible}
 .axis{font-size:10px; fill:var(--muted)}
 .gridline{stroke:var(--grid); stroke-width:1}
@@ -143,9 +148,11 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
   <section>
     <h2 class="sec">Giá và các vùng mua</h2>
     <p class="cap">Xanh lá: vùng mua dài hạn phần 1. Xanh dương: vùng mua lướt. Thanh ngang bên phải: tiền khớp ở từng mức giá trong khoảng đang xem, thanh cam là mức nhiều tiền nhất. Tam giác: phiên tiền lớn (khối lượng từ 2 lần trung bình 20 phiên), xanh là giá tăng, đỏ là giá giảm.</p>
+    <p class="cap">Kéo để dời biểu đồ, lăn chuột hoặc chụm hai ngón để phóng to, kéo cột giá bên phải để giãn giá, bấm đúp để về như cũ. Trên điện thoại, vuốt ngoài biểu đồ để cuộn trang.</p>
     <div class="tools" role="group" aria-label="Khung thời gian">
       <button data-r="65">3 tháng</button><button data-r="130" aria-pressed="true">6 tháng</button>
       <button data-r="260">1 năm</button><button data-r="h">Theo giờ</button>
+      <span class="zoom"><button data-z="in" title="Phóng to" aria-label="Phóng to">+</button><button data-z="out" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button data-z="reset" title="Về như cũ">↺ Về như cũ</button></span>
     </div>
     <div class="tools layers" role="group" aria-label="Lớp trên biểu đồ">
       <button data-l="vp" aria-pressed="true">Khối lượng theo giá</button><button data-l="big" aria-pressed="true">Tiền lớn</button>
@@ -365,111 +372,234 @@ function moneyCard(r){
 }
 
 // ---------- price chart ----------
+// VIEW is the window on the series: e = index just past the right edge (fractional
+// while dragging), count = bars across, y = null to fit the visible bars, or [lo, hi]
+// once the price scale is moved or stretched by hand. G keeps the last drawing's
+// geometry for the pointer handlers.
+let VIEW = null, G = null;
+const series = () => RANGE === "h" ? W.h : W.d;
+function viewReset(){
+  const N = series().length;
+  VIEW = {n:N, e:N, count:RANGE === "h" ? N : Math.min(N, +RANGE), y:null};
+}
+function viewClamp(){
+  const N = series().length;
+  if (VIEW.n !== N) { if (VIEW.e >= VIEW.n) VIEW.e += N - VIEW.n; VIEW.n = N; }  // a new bar: keep following it
+  VIEW.count = Math.max(Math.min(12, N), Math.min(N, VIEW.count));
+  VIEW.e = Math.max(VIEW.count * 0.5, Math.min(N + VIEW.count * 0.15, VIEW.e));
+  if (VIEW.y) {
+    const mid = (VIEW.y[0] + VIEW.y[1]) / 2, half = Math.max(100, Math.min(40000, (VIEW.y[1] - VIEW.y[0]) / 2));
+    VIEW.y = [mid - half, mid + half];
+  }
+}
 function chart(r){
-  const host = el("chart");
-  const hourly = RANGE === "h";
-  const rows = hourly ? W.h.map(b => [b[0], b[1], b[2], b[3], b[4], b[5]]) : W.d.slice(-(+RANGE));
-  const off = hourly ? 0 : W.d.length - rows.length;
+  const host = el("chart"), hourly = RANGE === "h", S = series(), N = S.length;
+  if (!VIEW) viewReset();
+  viewClamp();
+  const {count, e} = VIEW, s = e - count, off = Math.max(0, Math.floor(s));
+  const rows = S.slice(off, Math.min(N, Math.ceil(e))), n = rows.length;
   const Wd = Math.max(300, host.clientWidth), H = Wd < 560 ? 300 : 380, padL = 4, padR = 52, top = 10, volH = 52, gap = 8;
-  const priceH = H - top - volH - gap - 18;
+  const priceH = H - top - volH - gap - 18, plotW = Wd - padL - padR;
   const c = PLAN.core, t = PLAN.trade;
-  const lows = rows.map(b => b[3]), highs = rows.map(b => b[2]);
-  let lo = Math.min(...lows), hi = Math.max(...highs);
-  const marks = [c.p1[0], c.p1[1], r.zoneLo, r.zoneHi, t.target];
-  if (!hourly) marks.push(c.p3_deep);
-  lo = Math.min(lo, ...marks.filter(v => v > lo * 0.85)); hi = Math.max(hi, ...marks.filter(v => v < hi * 1.15));
-  const padP = (hi - lo) * 0.04; lo -= padP; hi += padP;
-  const n = rows.length, step = (Wd - padL - padR) / n, bw = Math.max(1, Math.min(9, step * 0.7));
-  const x = i => padL + step * (i + 0.5), y = v => top + (hi - v) / (hi - lo) * priceH;
+  let lo, hi;
+  if (VIEW.y) [lo, hi] = VIEW.y;
+  else {
+    lo = Math.min(...rows.map(b => b[3])); hi = Math.max(...rows.map(b => b[2]));
+    // pull in plan levels that sit near the bars, so the zones stay in view
+    const near = (hi - lo) * 0.25, marks = [c.p1[0], c.p1[1], r.zoneLo, r.zoneHi, t.target];
+    if (!hourly) marks.push(c.p3_deep);
+    for (const v of marks) if (v > lo - near && v < hi + near) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const padP = Math.max(50, (hi - lo) * 0.04); lo -= padP; hi += padP;
+  }
+  const step = plotW / count, bw = Math.max(1, Math.min(9, step * 0.7));
+  const x = i => padL + (i + off - s + 0.5) * step, y = v => top + (hi - v) / (hi - lo) * priceH;
   const vmax = Math.max(...rows.map(b => b[5])) || 1, vy0 = top + priceH + gap + volH;
-  const parts = [];
+  const back = [], P = [], V = [], front = [];   // P is clipped to the price pane, V to the volume pane
   // grid and price axis
-  const span = hi - lo, tick = [500, 1000, 2000, 5000].find(s => span / s <= 7) || 5000;
+  const span = hi - lo, tick = [100, 200, 500, 1000, 2000, 5000, 10000].find(sz => span / sz <= 7) || 10000;
   for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick)
-    parts.push(`<line class="gridline" x1="${padL}" x2="${Wd - padR}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${Wd - padR + 6}" y="${y(v) + 3}">${fmt(v)}</text>`);
+    back.push(`<line class="gridline" x1="${padL}" x2="${Wd - padR}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${Wd - padR + 6}" y="${y(v) + 3}">${fmt(v)}</text>`);
   // zones
-  const band = (a, b, fill) => `<rect x="${padL}" width="${Wd - padL - padR}" y="${y(Math.max(a, b))}" height="${Math.abs(y(a) - y(b))}" fill="${fill}"/>`;
-  parts.push(band(c.p1[0], c.p1[1], "var(--zone-core)"));
-  parts.push(band(r.zoneLo, r.zoneHi, "var(--zone-trade)"));
+  const band = (a, b, fill) => `<rect x="${padL}" width="${plotW}" y="${y(Math.max(a, b))}" height="${Math.abs(y(a) - y(b))}" fill="${fill}"/>`;
+  P.push(band(c.p1[0], c.p1[1], "var(--zone-core)"));
+  P.push(band(r.zoneLo, r.zoneHi, "var(--zone-trade)"));
   const level = (v, label, color) => v > lo && v < hi ? `<line x1="${padL}" x2="${Wd - padR}" y1="${y(v)}" y2="${y(v)}" stroke="${color}" stroke-dasharray="4 4" stroke-width="1"/><text class="lvl" x="${padL + 4}" y="${y(v) - 4}" fill="${color}">${label} ${fmt(v)}</text>` : "";
-  parts.push(level(t.target, "Chốt lời", "var(--warn)"));
-  parts.push(level(r.brk, "Mua khi vượt", "var(--e200)"));
-  parts.push(level(r.stopA, "Cắt lỗ lướt", "var(--neg)"));
-  if (!hourly) parts.push(level(c.p3_deep, "Mua mạnh", "var(--pos)"));
-  // money by price over the visible range, drawn leftwards from the price axis
+  P.push(level(t.target, "Chốt lời", "var(--warn)"));
+  P.push(level(r.brk, "Mua khi vượt", "var(--e200)"));
+  P.push(level(r.stopA, "Cắt lỗ lướt", "var(--neg)"));
+  if (!hourly) P.push(level(c.p3_deep, "Mua mạnh", "var(--pos)"));
+  // money by price over the bars in view, drawn leftwards from the price axis
   if (LAYER.vp) {
     const stepP = [100, 250, 500, 1000].find(sz => (hi - lo) / sz <= 30) || 1000;
-    const vp = volProfile(rows, stepP), vmaxP = Math.max(...vp.rows.map(q => q.v)), maxW = (Wd - padL - padR) * 0.26;
+    const vp = volProfile(rows, stepP), vmaxP = Math.max(...vp.rows.map(q => q.v)), maxW = plotW * 0.26;
     for (const q of vp.rows) {
       if (q.p1 < lo || q.p0 > hi) continue;
       const y0 = y(Math.min(q.p1, hi)), y1 = y(Math.max(q.p0, lo)), w = q.v / vmaxP * maxW;
       const isPoc = q === vp.poc, inVa = q.p0 >= vp.va[0] && q.p1 <= vp.va[1];
-      parts.push(`<rect x="${Wd - padR - w}" y="${y0 + 0.5}" width="${w}" height="${Math.max(1, y1 - y0 - 1)}" fill="${isPoc ? "var(--warn)" : inVa ? "var(--e50)" : "var(--muted)"}" opacity="${isPoc ? .6 : inVa ? .28 : .16}"/>`);
-      if (isPoc) parts.push(`<text class="lvl" x="${Wd - padR - w - 4}" y="${(y0 + y1) / 2 + 3}" text-anchor="end" fill="var(--warn)">${Wd < 500 ? "" : "Nhiều tiền nhất "}${fmt(q.v)} tỷ</text>`);
+      P.push(`<rect x="${Wd - padR - w}" y="${y0 + 0.5}" width="${w}" height="${Math.max(1, y1 - y0 - 1)}" fill="${isPoc ? "var(--warn)" : inVa ? "var(--e50)" : "var(--muted)"}" opacity="${isPoc ? .6 : inVa ? .28 : .16}"/>`);
+      if (isPoc) P.push(`<text class="lvl" x="${Wd - padR - w - 4}" y="${(y0 + y1) / 2 + 3}" text-anchor="end" fill="var(--warn)">${Wd < 500 ? "" : "Nhiều tiền nhất "}${fmt(q.v)} tỷ</text>`);
     }
   }
   // volume
   rows.forEach((b, i) => {
     const up = b[4] >= b[1], h = b[5] / vmax * volH;
-    parts.push(`<rect x="${x(i) - bw / 2}" y="${vy0 - h}" width="${bw}" height="${h}" fill="${up ? "var(--pos)" : "var(--neg)"}" opacity=".45"/>`);
+    V.push(`<rect x="${x(i) - bw / 2}" y="${vy0 - h}" width="${bw}" height="${h}" fill="${up ? "var(--pos)" : "var(--neg)"}" opacity=".45"/>`);
   });
   // candles or line
-  const candles = step >= 3;
-  if (candles) rows.forEach((b, i) => {
+  const path = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  if (step >= 3) rows.forEach((b, i) => {
     const up = b[4] >= b[1], col = up ? "var(--pos)" : "var(--neg)";
     const yo = y(b[1]), yc = y(b[4]);
-    parts.push(`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${col}" stroke-width="1"/>` +
+    P.push(`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${col}" stroke-width="1"/>` +
       `<rect x="${x(i) - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yo - yc))}" fill="${col}"/>`);
   });
-  else parts.push(`<path d="${rows.map((b, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(b[4]).toFixed(1)).join("")}" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
+  else P.push(`<path d="${path(rows.map((b, i) => [x(i), y(b[4])]))}" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
   if (!hourly && LAYER.ema) [[6, "var(--e20)"], [7, "var(--e50)"], [8, "var(--e200)"]].forEach(([k, col]) => {
     const pts = rows.map((b, i) => b[k] == null ? null : [x(i), y(b[k])]).filter(Boolean);
-    parts.push(`<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="1.3"/>`);
+    if (pts.length > 1) P.push(`<path d="${path(pts)}" fill="none" stroke="${col}" stroke-width="1.3"/>`);
   });
   // average cost of buyers since the 52-week low
   if (!hourly && LAYER.avwap) {
     const L = MONEY.cost.line, pts = rows.map((b, i) => L[i + off] == null ? null : [x(i), y(L[i + off])]).filter(Boolean);
     if (pts.length > 1) {
-      parts.push(`<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("")}" fill="none" stroke="var(--vw)" stroke-width="1.6" stroke-dasharray="6 3"/>`);
-      const e = pts[pts.length - 1];
-      parts.push(`<text class="lvl" x="${e[0] - 4}" y="${e[1] + 13}" text-anchor="end" fill="var(--vw)">Giá vốn từ đáy ${fmt(MONEY.cost.now)}</text>`);
+      P.push(`<path d="${path(pts)}" fill="none" stroke="var(--vw)" stroke-width="1.6" stroke-dasharray="6 3"/>`);
+      const end = pts[pts.length - 1];
+      P.push(`<text class="lvl" x="${Math.min(end[0], Wd - padR) - 4}" y="${end[1] + 13}" text-anchor="end" fill="var(--vw)">Giá vốn từ đáy ${fmt(L[off + n - 1])}</text>`);
     }
   }
   // sessions with big money: triangle under the bar if the price rose, over it if it fell
   if (!hourly && LAYER.big) rows.forEach((b, i) => {
     const g = MONEY.big.get(i + off); if (!g) return;
     const cx = x(i), s2 = Math.max(3.5, Math.min(6, step * 0.45));
-    parts.push(g.up
+    P.push(g.up
       ? `<path d="M${cx},${y(b[3]) + 4} l${s2},${s2 * 1.6} l${-2 * s2},0 z" fill="var(--pos)"/>`
       : `<path d="M${cx},${y(b[2]) - 4} l${s2},${-s2 * 1.6} l${-2 * s2},0 z" fill="var(--neg)"/>`);
   });
-  // last price tag
-  const last = rows[n - 1][4];
-  parts.push(`<rect x="${Wd - padR + 2}" y="${y(last) - 8}" width="${padR - 2}" height="16" rx="3" fill="var(--text)"/><text x="${Wd - padR + 6}" y="${y(last) + 4}" font-size="10.5" font-weight="700" fill="var(--bg)">${fmt(last)}</text>`);
-  // time axis
-  const every = Math.max(1, Math.round(n / (Wd < 560 ? 4 : 7)));
-  rows.forEach((b, i) => { if (i % every === 0) parts.push(`<text class="axis" x="${x(i)}" y="${H - 4}" text-anchor="middle">${hourly ? b[0].slice(8, 10) + "/" + b[0].slice(5, 7) + " " + b[0].slice(11) : dmy(b[0]).replace(/\/\d{4}$/, m => "/" + m.slice(3))}</text>`); });
-  parts.push(`<line id="cross" x1="0" x2="0" y1="${top}" y2="${vy0}" stroke="var(--muted)" stroke-width="1" opacity="0"/>`);
-  host.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}" height="${H}" role="img" aria-label="Biểu đồ giá VGS">${parts.join("")}</svg><div class="tip" hidden></div>`;
-  const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), cross = host.querySelector("#cross");
-  const show = ev => {
-    const box = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - box.left;
-    const i = Math.max(0, Math.min(n - 1, Math.floor((px * Wd / box.width - padL) / step)));
-    const b = rows[i], prev = i ? rows[i - 1][4] : null;
-    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", ".6");
-    tip.innerHTML = `<div><b>${hourly ? b[0].slice(11) + " " + dmy(b[0]) : dmy(b[0])}</b></div>` +
-      `Mở ${fmt(b[1])} · Cao ${fmt(b[2])}<br>Thấp ${fmt(b[3])} · Đóng <b>${fmt(b[4])}</b>` + (prev ? ` <span class="${b[4] >= prev ? "pos" : "neg"}">${sgn(pct(b[4], prev), 1)}%</span>` : "") +
-      `<br>KL ${fmt(b[5])}` + (!hourly && MONEY.big.get(i + off) ? ` <b class="${MONEY.big.get(i + off).up ? "pos" : "neg"}">tiền lớn, gấp ${fmt(MONEY.big.get(i + off).ratio, 1)} lần TB20</b>` : "") +
-      (!hourly && MONEY.cost.line[i + off] ? `<br><span style="color:var(--vw)">Giá vốn từ đáy ${fmt(MONEY.cost.line[i + off])}</span>` : "") +
-      (!hourly && b[6] ? `<br><span class="dim">EMA20 ${fmt(b[6])} · EMA50 ${fmt(b[7])} · EMA200 ${fmt(b[8])}</span>` : "");
-    tip.hidden = false;
-    const tw = tip.offsetWidth, sx = x(i) * box.width / Wd;
-    tip.style.left = (sx + tw + 16 > box.width ? Math.max(0, sx - tw - 12) : sx + 12) + "px";
-    tip.style.top = "8px";
-  };
-  svg.addEventListener("mousemove", show); svg.addEventListener("touchstart", show, {passive:true}); svg.addEventListener("touchmove", show, {passive:true});
-  svg.addEventListener("mouseleave", () => { tip.hidden = true; cross.setAttribute("opacity", "0"); });
+  // latest price tag, wherever the view is
+  const last = S[N - 1][4];
+  if (last > lo && last < hi)
+    front.push(`<rect x="${Wd - padR + 2}" y="${y(last) - 8}" width="${padR - 2}" height="16" rx="3" fill="var(--text)"/><text x="${Wd - padR + 6}" y="${y(last) + 4}" font-size="10.5" font-weight="700" fill="var(--bg)">${fmt(last)}</text>`);
+  // time axis: labels sit on fixed bars so they ride along while dragging
+  const every = [1, 2, 3, 5, 10, 15, 20, 30, 40, 60, 90, 120].find(k => k >= count / (Wd < 560 ? 4 : 7)) || 120;
+  rows.forEach((b, i) => {
+    const xi = x(i);
+    if ((i + off) % every || xi < padL + 16 || xi > Wd - padR - 16) return;
+    front.push(`<text class="axis" x="${xi}" y="${H - 4}" text-anchor="middle">${hourly ? b[0].slice(8, 10) + "/" + b[0].slice(5, 7) + " " + b[0].slice(11) : dmy(b[0]).replace(/\/\d{4}$/, m => "/" + m.slice(3))}</text>`);
+  });
+  front.push(`<line id="cross" x1="0" x2="0" y1="${top}" y2="${vy0}" stroke="var(--muted)" stroke-width="1" opacity="0"/>`);
+  host.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}" height="${H}" role="img" aria-label="Biểu đồ giá VGS">` +
+    `<defs><clipPath id="clipP"><rect x="${padL}" y="${top}" width="${plotW}" height="${priceH}"/></clipPath>` +
+    `<clipPath id="clipV"><rect x="${padL}" y="${vy0 - volH}" width="${plotW}" height="${volH}"/></clipPath></defs>` +
+    back.join("") + `<g clip-path="url(#clipV)">${V.join("")}</g><g clip-path="url(#clipP)">${P.join("")}</g>` + front.join("") +
+    `</svg><div class="tip" hidden></div>`;
+  G = {r, hourly, rows, off, s, step, Wd, H, padL, padR, priceH, lo, hi, x};
 }
+function tipHide(){
+  const host = el("chart"), tip = host.querySelector(".tip"), cross = host.querySelector("#cross");
+  if (tip) tip.hidden = true;
+  if (cross) cross.setAttribute("opacity", "0");
+}
+function tipAt(clientX){
+  const host = el("chart"), svg = host.querySelector("svg"), tip = host.querySelector(".tip"), cross = host.querySelector("#cross");
+  if (!G || !svg) return;
+  const box = svg.getBoundingClientRect(), px = (clientX - box.left) * G.Wd / box.width;
+  const i = Math.floor(G.s + (px - G.padL) / G.step) - G.off;
+  if (px < G.padL || px > G.Wd - G.padR || i < 0 || i >= G.rows.length) return tipHide();
+  const hourly = G.hourly, b = G.rows[i], k = i + G.off, S = series(), prev = k ? S[k - 1][4] : null;
+  const big = !hourly && MONEY.big.get(k), cost = !hourly && MONEY.cost.line[k];
+  cross.setAttribute("x1", G.x(i)); cross.setAttribute("x2", G.x(i)); cross.setAttribute("opacity", ".6");
+  tip.innerHTML = `<div><b>${hourly ? b[0].slice(11) + " " + dmy(b[0]) : dmy(b[0])}</b></div>` +
+    `Mở ${fmt(b[1])} · Cao ${fmt(b[2])}<br>Thấp ${fmt(b[3])} · Đóng <b>${fmt(b[4])}</b>` + (prev ? ` <span class="${b[4] >= prev ? "pos" : "neg"}">${sgn(pct(b[4], prev), 1)}%</span>` : "") +
+    `<br>KL ${fmt(b[5])}` + (big ? ` <b class="${big.up ? "pos" : "neg"}">tiền lớn, gấp ${fmt(big.ratio, 1)} lần TB20</b>` : "") +
+    (cost ? `<br><span style="color:var(--vw)">Giá vốn từ đáy ${fmt(cost)}</span>` : "") +
+    (!hourly && b[6] ? `<br><span class="dim">EMA20 ${fmt(b[6])} · EMA50 ${fmt(b[7])} · EMA200 ${fmt(b[8])}</span>` : "");
+  tip.hidden = false;
+  const tw = tip.offsetWidth, sx = G.x(i) * box.width / G.Wd;
+  tip.style.left = (sx + tw + 16 > box.width ? Math.max(0, sx - tw - 12) : sx + 12) + "px";
+  tip.style.top = "8px";
+}
+// Drag, zoom and stretch. Mouse: drag moves the chart both ways, the wheel zooms time
+// around the pointer, drag or wheel on the price column stretches prices, double-click
+// resets. Touch: one finger moves, two fingers pinch-zoom, a tap shows the bar. The
+// handlers sit on the host because every redraw replaces the svg.
+let RAF = 0;
+const redraw = () => { if (!RAF) RAF = requestAnimationFrame(() => { RAF = 0; if (W && G) chart(G.r); }); };
+const plotWidth = () => G.Wd - G.padL - G.padR;
+function zoomAt(px, factor){
+  const f = Math.min(1, Math.max(0, (px - G.padL) / plotWidth())), anchor = VIEW.e - VIEW.count * (1 - f);
+  VIEW.count *= factor; viewClamp();
+  VIEW.e = anchor + VIEW.count * (1 - f); viewClamp(); redraw();
+}
+function stretch(base, factor){
+  const mid = (base[0] + base[1]) / 2, half = (base[1] - base[0]) / 2 * factor;
+  VIEW.y = [mid - half, mid + half]; viewClamp(); redraw();
+}
+(() => {
+  const host = el("chart"), pts = new Map();
+  let g0 = null;
+  const box = () => host.querySelector("svg").getBoundingClientRect();
+  const sx = cx => { const b = box(); return (cx - b.left) * G.Wd / b.width; };
+  const snap = () => {
+    const p = [...pts.values()].map(q => ({...q}));
+    g0 = {p, e:VIEW.e, count:VIEW.count, y:VIEW.y ? [...VIEW.y] : [G.lo, G.hi], manual:!!VIEW.y, ymove:false,
+          moved:false, axis:p.length === 1 && sx(p[0].x) > G.Wd - G.padR, k:G.Wd / box().width};
+  };
+  host.addEventListener("pointerdown", ev => {
+    if (!G || !VIEW || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+    try { host.setPointerCapture(ev.pointerId); } catch (_) { /* pointer already gone */ }
+    pts.set(ev.pointerId, {x:ev.clientX, y:ev.clientY});
+    snap();
+  });
+  host.addEventListener("pointermove", ev => {
+    if (!G) return;
+    if (!pts.has(ev.pointerId)) {
+      if (ev.pointerType === "mouse") { host.classList.toggle("on-axis", sx(ev.clientX) > G.Wd - G.padR); tipAt(ev.clientX); }
+      return;
+    }
+    pts.set(ev.pointerId, {x:ev.clientX, y:ev.clientY});
+    const now = [...pts.values()], perPx = (g0.y[1] - g0.y[0]) / G.priceH;
+    let dy;
+    if (now.length === 1) {
+      const dx = (now[0].x - g0.p[0].x) * g0.k; dy = (now[0].y - g0.p[0].y) * g0.k;
+      if (!g0.moved && Math.hypot(dx, dy) < 5) return;
+      g0.moved = true; tipHide();
+      if (g0.axis) return stretch(g0.y, Math.exp(dy * 0.006));
+      VIEW.e = g0.e - dx / G.step;
+    } else {
+      const [a0, b0] = g0.p, [a, b] = now;
+      const d0 = Math.max(20, Math.hypot(b0.x - a0.x, b0.y - a0.y)), d1 = Math.max(20, Math.hypot(b.x - a.x, b.y - a.y));
+      const f0 = (sx((a0.x + b0.x) / 2) - G.padL) / plotWidth(), f1 = (sx((a.x + b.x) / 2) - G.padL) / plotWidth();
+      const anchor = g0.e - g0.count * (1 - f0);
+      dy = ((a.y + b.y) / 2 - (a0.y + b0.y) / 2) * g0.k;
+      g0.moved = true; tipHide();
+      VIEW.count = g0.count * d0 / d1; viewClamp();
+      VIEW.e = anchor + VIEW.count * (1 - f1);
+    }
+    // a small wobble while dragging sideways should not unlock the price scale
+    if (g0.manual || g0.ymove || (g0.ymove = Math.abs(dy) > 14)) VIEW.y = [g0.y[0] + dy * perPx, g0.y[1] + dy * perPx];
+    viewClamp(); redraw();
+  });
+  const end = ev => {
+    if (!pts.has(ev.pointerId)) return;
+    const tap = !g0.moved && pts.size === 1 && ev.type === "pointerup";
+    pts.delete(ev.pointerId);
+    if (tap && ev.pointerType !== "mouse") tipAt(ev.clientX);
+    if (pts.size) snap(); else g0 = null;
+  };
+  host.addEventListener("pointerup", end);
+  host.addEventListener("pointercancel", end);
+  host.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse" && !pts.size) tipHide(); });
+  host.addEventListener("wheel", ev => {
+    if (!G) return;
+    ev.preventDefault();
+    const px = sx(ev.clientX), unit = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1;
+    const dX = ev.deltaX * unit, dY = ev.deltaY * unit;
+    if (px > G.Wd - G.padR) return stretch(VIEW.y || [G.lo, G.hi], Math.exp(dY * 0.002));
+    if (ev.shiftKey || Math.abs(dX) > Math.abs(dY)) { VIEW.e += (dX || dY) / G.step * 0.5; viewClamp(); return redraw(); }
+    zoomAt(px, Math.exp(dY * (ev.ctrlKey ? 0.01 : 0.0015)));
+  }, {passive:false});
+  host.addEventListener("dblclick", () => { if (W) { viewReset(); redraw(); } });
+})();
 
 function fundamentals(r){
   const P = r.P;
@@ -529,12 +659,17 @@ function render(){
 document.querySelectorAll(".tools button[data-r]").forEach(b => b.addEventListener("click", () => {
   RANGE = b.dataset.r;
   document.querySelectorAll(".tools button[data-r]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-  if (W) chart(evaluate());
+  if (W) { viewReset(); chart(evaluate()); }
 }));
 document.querySelectorAll(".tools button[data-l]").forEach(b => b.addEventListener("click", () => {
   LAYER[b.dataset.l] = !LAYER[b.dataset.l];
   b.setAttribute("aria-pressed", String(LAYER[b.dataset.l]));
   if (W) chart(evaluate());
+}));
+document.querySelectorAll(".tools button[data-z]").forEach(b => b.addEventListener("click", () => {
+  if (!W || !G) return;
+  if (b.dataset.z === "reset") { viewReset(); redraw(); }
+  else zoomAt(G.Wd - G.padR, b.dataset.z === "in" ? 0.7 : 1 / 0.7);  // keep the latest bar in place
 }));
 el("more").addEventListener("click", () => { SHOW = 1000; news(); });
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (W) chart(evaluate()); }, 150); });
