@@ -1,0 +1,14 @@
+{
+ "s": "VGS",
+ "date": "2026-12-06",
+ "session": "2026-12-04",
+ "by": "Claude (AI)",
+ "core": "GOM DẦN",
+ "trade": "CHỜ",
+ "text": [
+  "Giá 19.500 nằm ở cận trên vùng mua phần 1 (17.800–19.500). Ai chưa có cổ phiếu có thể mua phần 1, tức một phần ba số tiền dành cho dài hạn. Mua rải trong vùng, không mua đuổi trên 19.500.",
+  "Lướt sóng chưa có điểm vào: giá đang trên EMA20 (18.857) nhưng dưới EMA200 (20.035). Chờ giá lùi về 18.300–18.900, hoặc chờ một phiên đóng cửa trên 20.100 với khối lượng từ 586.000 cổ phiếu (1,5 lần trung bình 20 phiên).",
+  "Rủi ro chính chưa đổi: 36,7% lãi đến từ công ty liên kết, còn tiền từ kinh doanh 9 tháng chỉ 60 tỷ. Báo cáo quý 4/2026 (cuối tháng 1/2027) sẽ cho biết có nên mua phần 2 hay không."
+ ],
+ "checked": "Số trong ghi chú lấy từ data/watch/vgs.json và vgs_plan.json phiên 4/12/2026."
+}

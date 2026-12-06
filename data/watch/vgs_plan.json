@@ -1,0 +1,168 @@
+{
+ "s": "VGS",
+ "name": "CTCP Ống thép Việt - Đức VG PIPE",
+ "exch": "HNX",
+ "as_of": "2026-12-06",
+ "based_on": "Báo cáo tài chính quý 3/2026 và giá phiên 4/12/2026",
+ "by": "Claude (AI), soát lại sau mỗi báo cáo quý",
+ "split": {
+  "core": 70,
+  "trade": 30
+ },
+ "eps_ttm": 4499,
+ "bvps": 23300,
+ "dps": 1000,
+ "shares": 61524155,
+ "core": {
+  "p1": [
+   17800,
+   19500
+  ],
+  "p1_why": "17.800 là giá thấp nhất 20 phiên; 19.500 là giá phiên 4/12/2026, lúc P/E 4,33 thấp hơn 91% số quý từ 2018.",
+  "p2": {
+   "status": "wait",
+   "until": "2027-01-31",
+   "rule": "Chỉ mua sau báo cáo tài chính quý 4/2026 (thường ra cuối tháng 1/2027), nếu lãi lõi quý 4 không thấp hơn 61,0 tỷ của quý 4/2025 và tiền từ kinh doanh cả năm 2026 dương."
+  },
+  "p3_deep": 16300,
+  "p3_deep_why": "0,7 lần giá trị sổ sách 23.300 đồng/cổ phiếu.",
+  "p3_break": 22000,
+  "sell": [
+   {
+    "rule": "Hai quý liền lãi lõi thấp hơn cùng kỳ và tiền từ kinh doanh âm.",
+    "hit": false
+   },
+   {
+    "rule": "Công ty phát hành thêm cổ phiếu hoặc vay dài hạn lớn để làm bất động sản.",
+    "hit": false
+   },
+   {
+    "rule": "Cổ đông lớn (nhóm bà Thúy, bà Huyền, ông Khánh) đăng ký bán ra.",
+    "hit": false
+   },
+   {
+    "rule": "Công ty liên kết (Sản xuất thép Việt Đức) báo lỗ hai quý liền.",
+    "hit": false
+   }
+  ]
+ },
+ "trade": {
+  "target": 22000,
+  "target_why": "Từ 22.000 trở lên là vùng khớp nhiều nhất của năm qua: người mua ở đó dễ bán ra khi hòa vốn.",
+  "vol_mult": 1.5,
+  "atr_mult": 2
+ },
+ "fund": [
+  [
+   "P/E 4 quý",
+   "pe",
+   "lần",
+   "Tính lại theo giá mới nhất, EPS 4 quý 4.499 đồng. Trung vị từ 2018: 7,29."
+  ],
+  [
+   "P/B",
+   "pb",
+   "lần",
+   "Giá trị sổ sách 23.300 đồng/cổ phiếu. Trung vị từ 2018: 0,80."
+  ],
+  [
+   "Tỷ suất cổ tức",
+   "dy",
+   "%",
+   "Cổ tức tiền mặt 1.000 đồng/cổ phiếu cho năm 2025."
+  ],
+  [
+   "ROE 4 quý",
+   19.3,
+   "%",
+   "Trung bình các quý từ 2018: 11,6%."
+  ],
+  [
+   "Lãi sau thuế 9 tháng 2026",
+   199.3,
+   "tỷ",
+   "+42,8% so với 9 tháng 2025; đã bằng 183% kế hoạch lãi trước thuế cả năm."
+  ],
+  [
+   "Lãi từ công ty liên kết, 4 quý",
+   116.3,
+   "tỷ",
+   "36,7% lãi trước thuế. 4 quý liền trước chỉ 24,4 tỷ."
+  ],
+  [
+   "Lãi lõi 4 quý (trước thuế, bỏ liên kết)",
+   200.7,
+   "tỷ",
+   "−13,0% so với 230,6 tỷ của 4 quý liền trước."
+  ],
+  [
+   "Tiền từ kinh doanh 9 tháng 2026",
+   60.3,
+   "tỷ",
+   "Cùng kỳ 2025: 609,3 tỷ. Phải thu và tồn kho tăng nhanh hơn doanh thu."
+  ],
+  [
+   "Vay ngắn hạn quý 3/2026",
+   1201.6,
+   "tỷ",
+   "+225% trong một năm; cùng lúc có 1.096,6 tỷ tiền gửi có kỳ hạn, nợ vay ròng chỉ 33,3 tỷ."
+  ],
+  [
+   "Dự án Legend City",
+   6269,
+   "tỷ",
+   "Gấp năm lần vốn hóa; giải phóng mặt bằng giai đoạn 2 còn chậm."
+  ]
+ ],
+ "scen": [
+  {
+   "name": "Xấu",
+   "price": 13300,
+   "why": "Lãi từ công ty liên kết về 0, chỉ còn lãi lõi (EPS 2.610 × P/E 5,13)."
+  },
+  {
+   "name": "Cơ sở",
+   "price": 18200,
+   "why": "Lãi từ công ty liên kết còn một nửa (EPS 3.555 × P/E 5,13)."
+  },
+  {
+   "name": "Tốt",
+   "price": 23000,
+   "why": "Lãi giữ như 4 quý vừa qua (EPS 4.499 × P/E 5,13)."
+  }
+ ],
+ "scen_note": "P/E 5,13 là mức mà chỉ 25% số quý từ 2018 có P/E thấp hơn. Giá mục tiêu 28.000 của ACBS (25/3/2026) cần thị trường trả P/E cao hơn mức này.",
+ "watch": [
+  "Cuối tháng 1/2027: báo cáo tài chính quý 4/2026. Quyết định phần mua thứ hai.",
+  "Nghị quyết ngày 25/11/2026 sửa ngành nghề kinh doanh (bản scan, chưa đọc được). Nếu mở thêm mảng bất động sản, rủi ro về vốn tăng.",
+  "Legend City: tiến độ giải phóng mặt bằng giai đoạn 2 và tiền Vinaconex góp thêm.",
+  "Giá thép cán nóng Trung Quốc: nguyên liệu rẻ giúp biên gộp ống thép, nhưng giá bán ống cũng giảm theo.",
+  "Đăng ký bán của nhóm cổ đông lớn."
+ ],
+ "sources": [
+  [
+   "Vietcap (báo cáo tài chính, giá)",
+   "https://trading.vietcap.com.vn/"
+  ],
+  [
+   "ACBS 25/3/2026",
+   "https://acbs.com.vn/acbsmedia/2026/03/VGS-Cau-chuyen-dau-tu-25032026.pdf"
+  ],
+  [
+   "ĐHĐCĐ 2026, Báo Đầu tư",
+   "https://baodautu.vn/thep-viet-duc-vg-pipe-len-ke-hoach-lai-giam-51-trong-nam-2026-ve-1245-ty-dong-d556718.html"
+  ],
+  [
+   "Legend City, Vietstock",
+   "https://vietstock.vn/2025/11/thep-viet-duc-bat-tay-vinaconex-lam-du-an-viet-duc-legend-city-hon-62-ngan-ty-737-1370846.htm"
+  ],
+  [
+   "Nghị quyết 25/11/2026, 24HMoney",
+   "https://24hmoney.vn/report/794851/announcement"
+  ],
+  [
+   "Ban kiểm soát từ nhiệm, Báo Đầu tư",
+   "https://baodautu.vn/thanh-vien-ban-kiem-soat-thep-viet-duc-dong-loat-tu-nhiem-d385726.html"
+  ]
+ ]
+}

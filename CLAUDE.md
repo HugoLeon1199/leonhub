@@ -20,7 +20,7 @@ The warehouse is the source of truth; published JSON is a view over it.
 ```
 hub/            Tab shell
 apps/           One self-contained page per tab
-                brief chart stocks ticker bds signals gex flows
+                brief chart stocks ticker bds signals gex flows vgs (one-ticker watch)
 pipeline/
   core/         http.py, warehouse.py, validate.py
   sources/      One module per external source
@@ -41,7 +41,8 @@ python -m pipeline.sources.chotot --regions 12000,13000 --max-pages 2
 # VN equities
 python -m pipeline.sources.vn_equity --what board         # ~14s, 1,751 tickers
 python -m pipeline.sources.ssi_board --with-depth         # depth + foreign room
-python -m pipeline.sources.vn_history                     # daily OHLC backfill
+python -m pipeline.sources.vn_history                     # daily OHLC backfill (DNSE, Vietcap fallback)
+python -m pipeline.sources.watch --symbol VGS             # hourly watch file, no warehouse; plan + AI note are hand-kept in data/watch/
 python -m pipeline.sources.vci_direct                     # ~7 min full market
 python -m pipeline.sources.vci_direct --skip-existing     # resume
 python -m pipeline.sources.vci_company --delay 0.2        # slow monthly dossier/BCTC snapshot

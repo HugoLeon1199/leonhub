@@ -1,0 +1,48 @@
+name: VGS watch (hourly)
+
+# Refreshes data/watch/vgs.json for the VGS watch page (apps/vgs/) every hour
+# of the HOSE/HNX session, plus once after the close. It reads the price feeds
+# directly and never opens the warehouse, so it does not queue behind the
+# daily writers in the warehouse-writer group. Actions cron drifts 5-30 min;
+# the page shows the file's own timestamp rather than assuming the schedule.
+on:
+  schedule:
+    - cron: "30 2-7 * * 1-5"   # 09:30-14:30 ICT, weekdays
+    - cron: "5 8 * * 1-5"      # 15:05 ICT, after ATC
+  workflow_dispatch:
+
+concurrency:
+  group: watch-vgs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Refresh VGS watch file
+        run: python -m pipeline.sources.watch --symbol VGS
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/watch/vgs.json
+          if git diff --staged --quiet; then
+            echo "No change."
+          else
+            git commit -m "data: VGS watch $(date -u +%Y-%m-%dT%H:%MZ)"
+            for attempt in 1 2 3; do
+              git push && break
+              echo "push rejected (attempt $attempt); rebasing onto origin"
+              git pull --rebase --autostash origin "$(git rev-parse --abbrev-ref HEAD)" || exit 1
+            done
+          fi

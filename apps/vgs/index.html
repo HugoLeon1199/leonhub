@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>VGS: theo dõi để mua — LEON Hub</title>
+<meta name="description" content="Theo dõi cổ phiếu VGS (Ống thép Việt - Đức, HNX): giá cập nhật mỗi giờ trong phiên, vùng mua theo kế hoạch, quy tắc công khai, số cơ bản và ghi chú hằng ngày của AI.">
+
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("leon_theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+
+<style>
+:root{
+  --bg:#0d1117; --panel:#151b23; --panel-2:#1c242e; --line:#26303c;
+  --text:#e7edf3; --muted:#8b98a8; --accent:#38d39f;
+  --pos:#38d39f; --neg:#f0655a; --warn:#e0a83c; --grid:#232c37;
+  --e20:#e0a83c; --e50:#5aa9f0; --e200:#c678dd;
+  --zone-core:rgba(56,211,159,.13); --zone-trade:rgba(90,169,240,.16);
+}
+:root[data-theme="light"]{
+  --bg:#f4f6f8; --panel:#ffffff; --panel-2:#eaeff4; --line:#d5dee6;
+  --text:#141b22; --muted:#5d6b7a; --accent:#0c8a63;
+  --pos:#0a7d5c; --neg:#c2402f; --warn:#8a6412; --grid:#e3e9ef;
+  --e20:#b07a12; --e50:#1f6fbf; --e200:#8e44ad;
+  --zone-core:rgba(12,138,99,.12); --zone-trade:rgba(31,111,191,.12);
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--text); min-height:100%;
+     font:14px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1020px; margin:0 auto; padding:18px 16px 44px}
+h1{font-size:19px; margin:0 0 2px; font-weight:700; letter-spacing:-.2px}
+.sub{color:var(--muted); font-size:12.5px; margin:0 0 14px; max-width:80ch}
+a{color:var(--accent)}
+.pos{color:var(--pos)} .neg{color:var(--neg)} .dim{color:var(--muted)} .warn{color:var(--warn)}
+
+.quote{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 16px; margin:4px 0 16px}
+.quote .p{font-size:34px; font-weight:700; letter-spacing:-.5px; font-variant-numeric:tabular-nums}
+.quote .c{font-size:16px; font-weight:600; font-variant-numeric:tabular-nums}
+.quote .t{font-size:12.5px; color:var(--muted)}
+.badge{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em;
+       padding:2px 8px; border-radius:20px; border:1px solid var(--line); color:var(--muted)}
+.badge.live{color:var(--pos); border-color:var(--pos)}
+
+.verdicts{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:10px; margin-bottom:12px}
+.verdict{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:12px 15px;
+         border-left:4px solid var(--muted)}
+.verdict.go{border-left-color:var(--pos)} .verdict.wait{border-left-color:var(--warn)} .verdict.stop{border-left-color:var(--neg)}
+.verdict .k{font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:600}
+.verdict .v{font-size:20px; font-weight:800; margin:2px 0 4px; letter-spacing:-.2px}
+.verdict.go .v{color:var(--pos)} .verdict.wait .v{color:var(--warn)} .verdict.stop .v{color:var(--neg)}
+.verdict p{margin:0 0 4px; font-size:13px}
+.verdict .why{color:var(--muted); font-size:12px}
+
+.note{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:12px 15px; margin-bottom:22px}
+.note h2{font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:0 0 6px; font-weight:600}
+.note p{margin:0 0 6px; font-size:13.5px; max-width:86ch}
+.note .meta{font-size:11.5px; color:var(--muted); margin:4px 0 0}
+.note.stale{border-color:var(--warn)}
+
+section{margin-bottom:26px}
+h2.sec{font-size:14px; margin:0 0 3px; font-weight:600}
+.cap{font-size:12px; color:var(--muted); margin:0 0 10px; max-width:80ch}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.card.pad{padding:10px 12px 8px}
+
+.tools{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 8px}
+.tools button{font:inherit; font-size:12px; padding:3px 10px; border-radius:6px; cursor:pointer;
+              background:var(--panel-2); color:var(--text); border:1px solid var(--line)}
+.tools button[aria-pressed="true"]{border-color:var(--accent); color:var(--accent)}
+.legend{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:11.5px; color:var(--muted); margin:6px 2px 0}
+.legend i{display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+.legend i.box{height:10px; width:12px}
+
+.chart{position:relative}
+svg{display:block; width:100%; overflow:visible}
+.axis{font-size:10px; fill:var(--muted)}
+.gridline{stroke:var(--grid); stroke-width:1}
+.lvl{font-size:10px; font-weight:600}
+.tip{position:absolute; pointer-events:none; background:var(--panel-2); border:1px solid var(--line);
+     border-radius:7px; padding:6px 9px; font-size:12px; line-height:1.45; white-space:nowrap; z-index:2;
+     box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{font-variant-numeric:tabular-nums}
+
+table{border-collapse:collapse; width:100%; font-size:13px}
+th,td{padding:7px 11px; border-bottom:1px solid var(--line); vertical-align:top}
+th{text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em;
+   color:var(--muted); font-weight:600; background:var(--panel-2)}
+td.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.wrap{overflow-x:auto}
+.ok{color:var(--pos); font-weight:700; white-space:nowrap} .no{color:var(--muted); white-space:nowrap} .hold{color:var(--warn); font-weight:700; white-space:nowrap}
+
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px}
+.tile{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 13px}
+.tile .k{font-size:11.5px; color:var(--muted); display:block; margin-bottom:2px}
+.tile .v{font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.3px}
+.tile .n{font-size:11.5px; color:var(--muted); display:block; margin-top:3px}
+
+ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px}
+.warnbox{border:1px solid var(--line); border-left:3px solid var(--warn); background:var(--panel);
+         border-radius:0 9px 9px 0; padding:11px 15px; margin-top:8px}
+.warnbox p{margin:0 0 4px; font-size:12.5px; color:var(--muted); max-width:86ch}
+.warnbox b{color:var(--text)}
+.msg{padding:30px 0; color:var(--muted)}
+/* Narrow screens: a four-column rule table squeezes the rule text to one word
+   per line, so each row becomes a stacked block instead. */
+@media (max-width:640px){
+  table.stack thead{display:none}
+  table.stack, table.stack tbody, table.stack tr, table.stack td{display:block; width:100%}
+  table.stack tr{padding:8px 0; border-bottom:1px solid var(--line)}
+  table.stack tr:last-child{border-bottom:0}
+  table.stack td{border:0; padding:2px 12px; text-align:left; white-space:normal}
+  table.stack td.num{text-align:left}
+  table.stack td[data-k]::before{content:attr(data-k) ": "; color:var(--muted); font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="page" id="body">
+  <h1>VGS · Ống thép Việt - Đức VG PIPE · HNX</h1>
+  <p class="sub">Trang theo dõi để mua VGS theo một kế hoạch viết sẵn. Giá cập nhật mỗi giờ trong phiên. Trạng thái mua/chờ
+    bên dưới do quy tắc tính từ giá mới nhất, quy tắc nào cũng ghi rõ ở bảng "Quy tắc". Ghi chú AI viết sau mỗi phiên.</p>
+
+  <div class="quote" id="quote"><span class="p">…</span></div>
+
+  <div class="verdicts" id="verdicts"></div>
+  <div class="note" id="note"></div>
+
+  <section>
+    <h2 class="sec">Giá và các vùng trong kế hoạch</h2>
+    <p class="cap" id="chart-cap">Dải xanh lá là vùng mua dài hạn phần 1. Dải xanh dương là vùng mua lướt khi giá điều chỉnh
+      (từ EMA50 đến EMA20, tự dịch theo giá). Đưa chuột hoặc chạm vào biểu đồ để xem từng phiên.</p>
+    <div class="tools" role="group" aria-label="Khung thời gian">
+      <button data-r="65">3 tháng</button><button data-r="130" aria-pressed="true">6 tháng</button>
+      <button data-r="260">1 năm</button><button data-r="h">Theo giờ</button>
+    </div>
+    <div class="card pad"><div class="chart" id="chart"></div>
+      <div class="legend">
+        <span><i style="background:var(--e20)"></i>EMA20</span><span><i style="background:var(--e50)"></i>EMA50</span>
+        <span><i style="background:var(--e200)"></i>EMA200</span>
+        <span><i class="box" style="background:var(--zone-core)"></i>Mua dài hạn phần 1</span>
+        <span><i class="box" style="background:var(--zone-trade)"></i>Mua lướt khi điều chỉnh</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">Quy tắc và trạng thái lúc này</h2>
+    <p class="cap">Mỗi dòng là một điều kiện trong kế hoạch, kèm con số tính từ giá mới nhất. "Đạt" nghĩa là điều kiện đúng
+      ngay lúc này. Điều kiện về khối lượng chỉ chắc khi phiên đã đóng cửa.</p>
+    <div class="card wrap"><table id="rules" class="stack"></table></div>
+    <p class="cap" id="liq" style="margin-top:8px"></p>
+  </section>
+
+  <section>
+    <h2 class="sec">Khối lượng khớp theo vùng giá, 250 phiên</h2>
+    <p class="cap">Thanh dài là vùng giá nhiều người đã mua trong năm qua. Khi giá quay lại đó, người mua cũ dễ bán ra để
+      hòa vốn, nên giá khó đi qua nhanh. Vạch đỏ là giá hiện tại.</p>
+    <div class="card pad"><div class="chart" id="vp"></div></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Số cơ bản</h2>
+    <p class="cap" id="fund-cap"></p>
+    <div class="tiles" id="fund"></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Giá trị theo ba kịch bản</h2>
+    <p class="cap" id="scen-cap"></p>
+    <div class="card wrap"><table id="scen" class="stack"></table></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Bán phần dài hạn nếu xảy ra một trong bốn điều</h2>
+    <p class="cap">AI soát bốn điều này sau mỗi báo cáo quý và mỗi tin lớn.</p>
+    <div class="card wrap"><table id="sell"></table></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Những điều sẽ làm đổi kết luận</h2>
+    <div class="card pad"><ul class="plain" id="watch"></ul></div>
+  </section>
+
+  <div class="warnbox" id="foot"></div>
+</div>
+
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = (d=0) => new Intl.NumberFormat("vi-VN", {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmt = (v, d=0) => v == null || !isFinite(v) ? "—" : nf(d).format(v);
+const sgn = (v, d=1) => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(d).format(Math.abs(v));
+const pct = (a, b) => (a / b - 1) * 100;
+const up100 = v => Math.ceil(v / 100) * 100, down100 = v => Math.floor(v / 100) * 100;
+const dmy = s => { const [y, m, d] = s.slice(0, 10).split("-"); return `${+d}/${+m}/${y}`; };
+const STATE = {open:"đang giao dịch", break:"nghỉ trưa", pre:"chưa mở phiên", closed:"đã đóng cửa"};
+
+let W = null, PLAN = null, NOTE = null, RANGE = "130";
+
+function load(){
+  const get = f => fetch("../../data/watch/" + f, {cache:"no-cache"}).then(r => { if(!r.ok) throw new Error(f + " " + r.status); return r.json(); });
+  return Promise.all([get("vgs.json"), get("vgs_plan.json"), get("vgs_note.json").catch(() => null)])
+    .then(([w, p, n]) => { W = w; PLAN = p; NOTE = n; render(); })
+    .catch(err => { el("body").insertAdjacentHTML("beforeend", `<p class="msg">Không tải được dữ liệu (${esc(err.message)}).</p>`); });
+}
+
+// ---------- the rules, evaluated on the latest price ----------
+function evaluate(){
+  const L = W.last, I = W.ind, P = L.p, c = PLAN.core, t = PLAN.trade;
+  const bars = W.d, low20 = Math.min(...bars.slice(-20).map(b => b[3]));
+  const zoneLo = down100(I.ema50), zoneHi = up100(I.ema20);
+  const brk = up100(I.ema200), volNeed = Math.round(I.vol20 * t.vol_mult / 1000) * 1000;
+  const stopA = low20 - 100, stopB = down100(P - t.atr_mult * I.atr14);
+  const live = W.state !== "closed";
+  const r = {P, low20, zoneLo, zoneHi, brk, volNeed, stopA, stopB, live,
+    upTrend: I.ema20 > I.ema50,
+    inP1: P >= c.p1[0] && P <= c.p1[1], belowP1: P < c.p1[0], aboveP1: P > c.p1[1],
+    deep: P <= c.p3_deep,
+    breakCore: P > c.p3_break && L.v >= volNeed,
+    inZone: P >= zoneLo && P <= zoneHi,
+    breakout: P > brk && L.v >= volNeed,
+    atTarget: P >= t.target,
+    belowStop: P < stopA};
+  r.pullback = r.upTrend && r.inZone;
+  return r;
+}
+
+function verdicts(r){
+  const c = PLAN.core, t = PLAN.trade;
+  let core, trade;
+  if (r.deep) core = {cls:"go", v:"MUA MẠNH (phần 3)", p:`Giá ${fmt(r.P)} đã về vùng ${fmt(c.p3_deep)} trở xuống, tức dưới 0,7 lần giá trị sổ sách.`, why:"Kiểm lại bốn điều kiện bán ở dưới trước khi mua: giá rẻ vì tin xấu thì không mua."};
+  else if (r.inP1) core = {cls:"go", v:"GOM DẦN (phần 1)", p:`Giá ${fmt(r.P)} nằm trong vùng ${fmt(c.p1[0])}–${fmt(c.p1[1])}. Mua phần 1, tức một phần ba số tiền dành cho dài hạn, rải trong vùng.`, why:"Phần 2 chờ báo cáo quý 4/2026. Phần 3 chờ giá 16.300 hoặc giá vượt 22.000 sau một quý tốt."};
+  else if (r.belowP1) core = {cls:"wait", v:"CHỜ", p:`Giá ${fmt(r.P)} đã thủng đáy vùng phần 1 (${fmt(c.p1[0])}). Chưa mua thêm.`, why:`Mua lại khi giá về ${fmt(c.p3_deep)} (phần 3) hoặc quay lại trên ${fmt(c.p1[0])}.`};
+  else core = {cls:"wait", v:"GIỮ, KHÔNG MUA ĐUỔI", p:`Giá ${fmt(r.P)} cao hơn vùng phần 1 (${fmt(c.p1[1])}). Ai đã có thì giữ.`, why: r.breakCore ? "Giá vượt 22.000 với khối lượng lớn: phần 3 chỉ mua nếu phần 2 đã mua sau một quý tốt." : `Chờ giá lùi về ${fmt(c.p1[0])}–${fmt(c.p1[1])}.`};
+
+  if (r.belowStop) trade = {cls:"stop", v:"CẮT LỖ nếu đang có hàng lướt", p:`Giá ${fmt(r.P)} thủng ${fmt(r.stopA)} (đáy 20 phiên ${fmt(r.low20)} trừ 100).`, why:"Không mua lướt mới cho đến khi giá lập lại xu hướng."};
+  else if (r.atTarget) trade = {cls:"stop", v:"CHỐT LỜI phần lớn", p:`Giá ${fmt(r.P)} đã chạm ${fmt(t.target)}, vùng nhiều người đã mua cao hơn.`, why:t.target_why};
+  else if (r.pullback) trade = {cls:"go", v:"CÓ ĐIỂM MUA (điều chỉnh)", p:`Giá ${fmt(r.P)} trong vùng ${fmt(r.zoneLo)}–${fmt(r.zoneHi)}. Cắt lỗ ${fmt(r.stopA)}, chốt lời ${fmt(t.target)}.`, why:`Lời/lỗ khoảng ${fmt((t.target - r.P) / (r.P - r.stopA), 1)} lần.`};
+  else if (r.breakout) trade = {cls:"go", v:"CÓ ĐIỂM MUA (vượt EMA200)", p:`Giá ${fmt(r.P)} trên ${fmt(r.brk)} với khối lượng ${fmt(W.last.v)} cổ phiếu. Cắt lỗ ${fmt(r.stopB)}, chốt lời ${fmt(t.target)}.`, why: r.live ? "Phiên chưa đóng cửa: chỉ chắc khi giá đóng cửa vẫn trên mức này." : `Lời/lỗ khoảng ${fmt((t.target - r.P) / (r.P - r.stopB), 1)} lần.`};
+  else {
+    const toZone = pct(r.zoneHi, r.P), toBrk = pct(r.brk, r.P);
+    trade = {cls:"wait", v:"CHỜ", p:`Chưa có điểm vào. Chờ giá lùi về ${fmt(r.zoneLo)}–${fmt(r.zoneHi)} (${sgn(toZone)}%), hoặc một phiên đóng cửa trên ${fmt(r.brk)} (${sgn(toBrk)}%) với khối lượng từ ${fmt(r.volNeed)} cổ phiếu.`,
+      why: r.upTrend ? "EMA20 đang trên EMA50: xu hướng ngắn còn đi lên." : "EMA20 đang dưới EMA50: lệnh mua điều chỉnh chưa dùng được."};
+  }
+  const card = (k, s) => `<div class="verdict ${s.cls}"><div class="k">${k}</div><div class="v">${esc(s.v)}</div><p>${esc(s.p)}</p><div class="why">${esc(s.why)}</div></div>`;
+  el("verdicts").innerHTML = card(`Phần dài hạn (khoảng ${PLAN.split.core}% số tiền)`, core) + card(`Phần lướt sóng (khoảng ${PLAN.split.trade}%)`, trade);
+}
+
+function rulesTable(r){
+  const c = PLAN.core, t = PLAN.trade, L = W.last, I = W.ind;
+  const st = ok => ok ? '<span class="ok">Đạt</span>' : '<span class="no">Chưa</span>';
+  const far = v => `${sgn(pct(v, r.P))}% so với giá`;
+  const rows = [
+    ["Dài hạn · phần 1", `Giá trong ${fmt(c.p1[0])}–${fmt(c.p1[1])}. ${c.p1_why}`, `${fmt(r.P)}`, st(r.inP1)],
+    ["Dài hạn · phần 2", c.p2.rule, `chờ đến ${dmy(c.p2.until)}`, '<span class="hold">Chờ</span>'],
+    ["Dài hạn · phần 3", `Giá về ${fmt(c.p3_deep)} trở xuống (${c.p3_deep_why}) hoặc đóng cửa trên ${fmt(c.p3_break)} với khối lượng từ ${fmt(r.volNeed)} sau khi đã mua phần 2.`, `${fmt(c.p3_deep)}: ${far(c.p3_deep)}`, st(r.deep)],
+    ["Lướt · mua khi điều chỉnh", `EMA20 trên EMA50 và giá trong vùng EMA50–EMA20, làm tròn ra ${fmt(r.zoneLo)}–${fmt(r.zoneHi)}.`, `EMA20 ${fmt(I.ema20)} · EMA50 ${fmt(I.ema50)}`, st(r.pullback)],
+    ["Lướt · mua khi vượt", `Đóng cửa trên EMA200 làm tròn lên (${fmt(r.brk)}) với khối lượng từ ${fmt(t.vol_mult,1)} lần trung bình 20 phiên (${fmt(r.volNeed)} cổ phiếu).`, `KL ${fmt(L.v)} · ${far(r.brk)}`, st(r.breakout) + (r.live ? ' <span class="dim">(tạm tính)</span>' : "")],
+    ["Lướt · cắt lỗ", `Lệnh mua điều chỉnh: thủng đáy 20 phiên trừ 100 (${fmt(r.stopA)}). Lệnh mua vượt: giá mua trừ ${t.atr_mult} ATR (ATR ${fmt(I.atr14)}).`, `đáy 20 phiên ${fmt(r.low20)}`, r.belowStop ? '<span class="ok">Thủng</span>' : '<span class="no">Chưa</span>'],
+    ["Lướt · chốt lời", `${fmt(t.target)}. ${t.target_why}`, far(t.target), st(r.atTarget)],
+  ];
+  el("rules").innerHTML = "<thead><tr><th>Điều kiện</th><th>Quy tắc</th><th>Số lúc này</th><th>Trạng thái</th></tr></thead><tbody>" +
+    rows.map(([a, b, c2, d]) => `<tr><td style="white-space:nowrap;font-weight:600">${a}</td><td>${esc(b)}</td><td class="num" data-k="Lúc này">${c2}</td><td data-k="Trạng thái">${d}</td></tr>`).join("") + "</tbody>";
+  const val20 = I.vol20 * r.P / 1e9;
+  el("liq").textContent = `Thanh khoản: trung bình ${fmt(I.vol20)} cổ phiếu, khoảng ${fmt(val20, 2)} tỷ đồng mỗi phiên (20 phiên). Mỗi lần mua hay bán nên dưới ${fmt(val20 * 100, 0)} triệu đồng (một phần mười), để không tự đẩy giá.`;
+}
+
+function header(){
+  const L = W.last, cls = L.chg > 0 ? "pos" : L.chg < 0 ? "neg" : "dim";
+  const t = new Date(W.updated_at);
+  const when = t.toLocaleString("vi-VN", {hour:"2-digit", minute:"2-digit", day:"numeric", month:"numeric", timeZone:"Asia/Ho_Chi_Minh"});
+  el("quote").innerHTML = `<span class="p">${fmt(L.p)}</span><span class="c ${cls}">${sgn(L.chg, 0)} (${sgn(L.pct, 2)}%)</span>` +
+    `<span class="badge ${W.state === "open" ? "live" : ""}">${STATE[W.state] || W.state}</span>` +
+    `<span class="t">Phiên ${dmy(L.d)} · KL ${fmt(L.v)} · cập nhật ${when} (giờ Việt Nam) · nguồn ${esc(W.src.d)}</span>`;
+}
+
+function note(){
+  const box = el("note");
+  if (!NOTE){ box.innerHTML = '<h2>Ghi chú của AI</h2><p class="dim">Chưa có ghi chú.</p>'; return; }
+  const days = (Date.now() - new Date(NOTE.date + "T17:00:00+07:00")) / 864e5;
+  box.classList.toggle("stale", days > 4);
+  box.innerHTML = `<h2>Ghi chú của AI sau phiên ${dmy(NOTE.session)}</h2>` +
+    NOTE.text.map(p => `<p>${esc(p)}</p>`).join("") +
+    `<p class="meta">${esc(NOTE.by)} viết ngày ${dmy(NOTE.date)}. Dài hạn: <b>${esc(NOTE.core)}</b> · Lướt: <b>${esc(NOTE.trade)}</b>.` +
+    (days > 4 ? ' <span class="warn">Ghi chú đã cũ hơn 4 ngày: tin vào bảng quy tắc ở dưới, nó tính theo giá mới nhất.</span>' : "") + "</p>";
+}
+
+// ---------- price chart ----------
+function chart(r){
+  const host = el("chart");
+  const hourly = RANGE === "h";
+  const rows = hourly ? W.h.map(b => [b[0], b[1], b[2], b[3], b[4], b[5]]) : W.d.slice(-(+RANGE));
+  const Wd = Math.max(300, host.clientWidth), H = Wd < 560 ? 300 : 380, padL = 4, padR = 52, top = 10, volH = 52, gap = 8;
+  const priceH = H - top - volH - gap - 18;
+  const c = PLAN.core, t = PLAN.trade;
+  const lows = rows.map(b => b[3]), highs = rows.map(b => b[2]);
+  let lo = Math.min(...lows), hi = Math.max(...highs);
+  const marks = [c.p1[0], c.p1[1], r.zoneLo, r.zoneHi, t.target];
+  if (!hourly) marks.push(c.p3_deep);
+  lo = Math.min(lo, ...marks.filter(v => v > lo * 0.85)); hi = Math.max(hi, ...marks.filter(v => v < hi * 1.15));
+  const padP = (hi - lo) * 0.04; lo -= padP; hi += padP;
+  const n = rows.length, step = (Wd - padL - padR) / n, bw = Math.max(1, Math.min(9, step * 0.7));
+  const x = i => padL + step * (i + 0.5), y = v => top + (hi - v) / (hi - lo) * priceH;
+  const vmax = Math.max(...rows.map(b => b[5])) || 1, vy0 = top + priceH + gap + volH;
+  const parts = [];
+  // grid and price axis
+  const span = hi - lo, tick = [500, 1000, 2000, 5000].find(s => span / s <= 7) || 5000;
+  for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick)
+    parts.push(`<line class="gridline" x1="${padL}" x2="${Wd - padR}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${Wd - padR + 6}" y="${y(v) + 3}">${fmt(v)}</text>`);
+  // zones
+  const band = (a, b, fill) => `<rect x="${padL}" width="${Wd - padL - padR}" y="${y(Math.max(a, b))}" height="${Math.abs(y(a) - y(b))}" fill="${fill}"/>`;
+  parts.push(band(c.p1[0], c.p1[1], "var(--zone-core)"));
+  parts.push(band(r.zoneLo, r.zoneHi, "var(--zone-trade)"));
+  const level = (v, label, color) => v > lo && v < hi ? `<line x1="${padL}" x2="${Wd - padR}" y1="${y(v)}" y2="${y(v)}" stroke="${color}" stroke-dasharray="4 4" stroke-width="1"/><text class="lvl" x="${padL + 4}" y="${y(v) - 4}" fill="${color}">${label} ${fmt(v)}</text>` : "";
+  parts.push(level(t.target, "Chốt lời", "var(--warn)"));
+  parts.push(level(r.brk, "Mua khi vượt", "var(--e200)"));
+  parts.push(level(r.stopA, "Cắt lỗ lướt", "var(--neg)"));
+  if (!hourly) parts.push(level(c.p3_deep, "Mua mạnh", "var(--pos)"));
+  // volume
+  rows.forEach((b, i) => {
+    const up = b[4] >= b[1], h = b[5] / vmax * volH;
+    parts.push(`<rect x="${x(i) - bw / 2}" y="${vy0 - h}" width="${bw}" height="${h}" fill="${up ? "var(--pos)" : "var(--neg)"}" opacity=".45"/>`);
+  });
+  // candles or line
+  const candles = step >= 3;
+  if (candles) rows.forEach((b, i) => {
+    const up = b[4] >= b[1], col = up ? "var(--pos)" : "var(--neg)";
+    const yo = y(b[1]), yc = y(b[4]);
+    parts.push(`<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${col}" stroke-width="1"/>` +
+      `<rect x="${x(i) - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yo - yc))}" fill="${col}"/>`);
+  });
+  else parts.push(`<path d="${rows.map((b, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(b[4]).toFixed(1)).join("")}" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
+  if (!hourly) [[6, "var(--e20)"], [7, "var(--e50)"], [8, "var(--e200)"]].forEach(([k, col]) => {
+    const pts = rows.map((b, i) => b[k] == null ? null : [x(i), y(b[k])]).filter(Boolean);
+    parts.push(`<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="1.3"/>`);
+  });
+  // last price tag
+  const last = rows[n - 1][4];
+  parts.push(`<rect x="${Wd - padR + 2}" y="${y(last) - 8}" width="${padR - 2}" height="16" rx="3" fill="var(--text)"/><text x="${Wd - padR + 6}" y="${y(last) + 4}" font-size="10.5" font-weight="700" fill="var(--bg)">${fmt(last)}</text>`);
+  // time axis
+  const every = Math.max(1, Math.round(n / (Wd < 560 ? 4 : 7)));
+  rows.forEach((b, i) => { if (i % every === 0) parts.push(`<text class="axis" x="${x(i)}" y="${H - 4}" text-anchor="middle">${hourly ? b[0].slice(8, 10) + "/" + b[0].slice(5, 7) + " " + b[0].slice(11) : dmy(b[0]).replace(/\/\d{4}$/, m => "/" + m.slice(3))}</text>`); });
+  parts.push(`<line id="cross" x1="0" x2="0" y1="${top}" y2="${vy0}" stroke="var(--muted)" stroke-width="1" opacity="0"/>`);
+  host.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}" height="${H}" role="img" aria-label="Biểu đồ giá VGS">${parts.join("")}</svg><div class="tip" hidden></div>`;
+  const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), cross = host.querySelector("#cross");
+  const show = ev => {
+    const box = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - box.left;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((px * Wd / box.width - padL) / step)));
+    const b = rows[i], prev = i ? rows[i - 1][4] : null;
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", ".6");
+    tip.innerHTML = `<div><b>${hourly ? b[0].slice(11) + " " + dmy(b[0]) : dmy(b[0])}</b></div>` +
+      `Mở ${fmt(b[1])} · Cao ${fmt(b[2])}<br>Thấp ${fmt(b[3])} · Đóng <b>${fmt(b[4])}</b>` + (prev ? ` <span class="${b[4] >= prev ? "pos" : "neg"}">${sgn(pct(b[4], prev), 1)}%</span>` : "") +
+      `<br>KL ${fmt(b[5])}` + (!hourly && b[6] ? `<br><span class="dim">EMA20 ${fmt(b[6])} · EMA50 ${fmt(b[7])} · EMA200 ${fmt(b[8])}</span>` : "");
+    tip.hidden = false;
+    const tw = tip.offsetWidth, sx = x(i) * box.width / Wd;
+    tip.style.left = (sx + tw + 16 > box.width ? Math.max(0, sx - tw - 12) : sx + 12) + "px";
+    tip.style.top = "8px";
+  };
+  svg.addEventListener("mousemove", show); svg.addEventListener("touchstart", show, {passive:true}); svg.addEventListener("touchmove", show, {passive:true});
+  svg.addEventListener("mouseleave", () => { tip.hidden = true; cross.setAttribute("opacity", "0"); });
+}
+
+function profile(){
+  const host = el("vp"), rows = W.vp, P = W.last.p;
+  const Wd = Math.max(300, host.clientWidth), rowH = 15, H = rows.length * rowH + 6, padL = 52, padR = 58;
+  const vmax = Math.max(...rows.map(r => r[1]));
+  const parts = rows.slice().reverse().map((r, i) => {
+    const w = r[1] / vmax * (Wd - padL - padR), y = 3 + i * rowH, here = P >= r[0] && P < r[0] + 500;
+    return `<text class="axis" x="${padL - 6}" y="${y + 11}" text-anchor="end">${fmt(r[0])}</text>` +
+      `<rect x="${padL}" y="${y + 2}" width="${Math.max(1, w)}" height="${rowH - 4}" rx="2" fill="${here ? "var(--neg)" : r[0] >= 22000 ? "var(--muted)" : "var(--e50)"}" opacity="${here ? 1 : .7}"/>` +
+      (r[1] / vmax > .3 ? `<text class="axis" x="${padL + w + 5}" y="${y + 11}">${fmt(r[1] / 1e6, 1)} tr</text>` : "");
+  });
+  host.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}" height="${H}" role="img" aria-label="Khối lượng theo vùng giá">${parts.join("")}</svg>`;
+}
+
+function fundamentals(r){
+  const P = r.P;
+  const live = {pe: [P / PLAN.eps_ttm, 2], pb: [P / PLAN.bvps, 2], dy: [PLAN.dps / P * 100, 2]};
+  el("fund-cap").textContent = `Theo ${PLAN.based_on}. P/E, P/B và tỷ suất cổ tức tính lại theo giá ${fmt(P)}; các số còn lại giữ đến báo cáo quý sau.`;
+  el("fund").innerHTML = PLAN.fund.map(([k, v, unit, n]) => {
+    const [val, d] = typeof v === "string" ? live[v] : [v, v % 1 ? 1 : 0];
+    return `<div class="tile"><span class="k">${esc(k)}</span><span class="v">${fmt(val, d)} <small class="dim">${esc(unit)}</small></span><span class="n">${esc(n)}</span></div>`;
+  }).join("");
+}
+
+function scenarios(r){
+  el("scen-cap").textContent = PLAN.scen_note;
+  el("scen").innerHTML = "<thead><tr><th>Kịch bản</th><th>Giả định</th><th style='text-align:right'>Giá trị</th><th style='text-align:right'>So với giá bây giờ</th></tr></thead><tbody>" +
+    PLAN.scen.map(s => { const d = pct(s.price, r.P); return `<tr><td style="font-weight:600">${esc(s.name)}</td><td>${esc(s.why)}</td><td class="num" data-k="Giá trị">${fmt(s.price)}</td><td class="num ${d >= 0 ? "pos" : "neg"}" data-k="So với giá bây giờ">${sgn(d)}%</td></tr>`; }).join("") + "</tbody>";
+}
+
+function lists(){
+  el("sell").innerHTML = "<thead><tr><th>Điều kiện bán</th><th>Trạng thái</th></tr></thead><tbody>" +
+    PLAN.core.sell.map(s => `<tr><td>${esc(s.rule)}</td><td>${s.hit ? '<span class="neg" style="font-weight:700">ĐÃ XẢY RA</span>' : '<span class="no">Chưa xảy ra</span>'}</td></tr>`).join("") + "</tbody>";
+  el("watch").innerHTML = PLAN.watch.map(w => `<li>${esc(w)}</li>`).join("");
+  el("foot").innerHTML = `<p><b>Không phải lời khuyên đầu tư.</b> Trang này là kế hoạch và quy tắc viết sẵn, cùng ghi chú của một AI (${esc(PLAN.by)}). Người đọc tự quyết định và tự đặt lệnh.</p>` +
+    `<p>Giá: DNSE, dự phòng Vietcap; cập nhật mỗi giờ trong phiên, có thể trễ đến khoảng 30 phút. Kế hoạch lập ngày ${dmy(PLAN.as_of)}. Nguồn: ` +
+    PLAN.sources.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(" · ") + ".</p>";
+}
+
+function render(){
+  const r = evaluate();
+  header(); verdicts(r); note(); rulesTable(r); chart(r); profile(); fundamentals(r); scenarios(r); lists();
+}
+
+document.querySelectorAll(".tools button").forEach(b => b.addEventListener("click", () => {
+  RANGE = b.dataset.r;
+  document.querySelectorAll(".tools button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  if (W) chart(evaluate());
+}));
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (W) { chart(evaluate()); profile(); } }, 150); });
+load();
+// The file changes about once an hour during the session; check every 10 minutes.
+setInterval(load, 10 * 60 * 1000);
+</script>
+</body>
+</html>
