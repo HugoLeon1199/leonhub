@@ -181,8 +181,6 @@ ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px
     <h2 class="sec">Những điều sẽ làm đổi kết luận</h2>
     <div class="card pad"><ul class="plain" id="watch"></ul></div>
   </section>
-
-  <div class="warnbox" id="foot"></div>
 </div>
 
 <script>
@@ -395,9 +393,6 @@ function lists(){
   el("sell").innerHTML = "<thead><tr><th>Điều kiện bán</th><th>Trạng thái</th></tr></thead><tbody>" +
     PLAN.core.sell.map(s => `<tr><td>${esc(s.rule)}</td><td>${s.hit ? '<span class="neg" style="font-weight:700">ĐÃ XẢY RA</span>' : '<span class="no">Chưa xảy ra</span>'}</td></tr>`).join("") + "</tbody>";
   el("watch").innerHTML = PLAN.watch.map(w => `<li>${esc(w)}</li>`).join("");
-  el("foot").innerHTML = `<p><b>Không phải lời khuyên đầu tư.</b> Trang này là kế hoạch và quy tắc viết sẵn, cùng ghi chú của một AI (${esc(PLAN.by)}). Người đọc tự quyết định và tự đặt lệnh.</p>` +
-    `<p>Giá: DNSE, dự phòng Vietcap; cập nhật mỗi giờ trong phiên, có thể trễ đến khoảng 30 phút. Kế hoạch lập ngày ${dmy(PLAN.as_of)}. Nguồn: ` +
-    PLAN.sources.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(" · ") + ".</p>";
 }
 
 function render(){
