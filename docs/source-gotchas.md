@@ -30,11 +30,14 @@ store Vietcap as the source and never describe this collector as copied Turtle
 backend code. A market-wide pass is thousands of requests, so it belongs in the
 monthly single-writer workflow rather than the daily quote refresh.
 
-**Vietcap's chart endpoint stops answering after a sustained backfill.** Not a
-429 or 403: silence, while their fundamentals endpoint on another host keeps
-serving. Price history comes from VPS instead (`histdatafeed.vps.com.vn`,
-TradingView UDF shape), which also proved more accurate — it carries the current
-session's close where DNSE lagged a day and disagreed on the prior one.
+**Price history: DNSE first, Vietcap per ticker second; VPS is dead.** In December 2026
+`histdatafeed.vps.com.vn` began answering with an HTML error page locally and timing out from GitHub's
+runners. With the warehouse cache evicted after two idle months, the backfill got no history at all, so
+breadth and signals published empty and validation blocked the run. `vn_history.py` now tries DNSE
+(`services.entrade.com.vn`, thousands of VND, 400 for an unknown ticker) and then Vietcap's chart endpoint
+(plain VND), dropping a source for the run after 15 errors in a row. Vietcap's chart endpoint returns an empty
+list for a request with more than one symbol, and earlier it went silent after a sustained backfill, which is
+why it is the fallback. DNSE and Vietcap agree on VGS to within 0.02% (both dividend-adjusted).
 
 **vnstock left PyPI in September 2026.** `pip install vnstock` finds no version at all, so every workflow
 that installed it failed at the install step from 2026-09-25, and after 60 days without a commit GitHub set

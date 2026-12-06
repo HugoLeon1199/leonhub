@@ -6,14 +6,16 @@ site wants — momentum, a 52-week position, an unusual-move z-score — needs a
 price history that does not exist yet, and waiting a month for it to accumulate
 is not a plan.
 
-**Source: VPS.** Vietcap's charting endpoint was the first choice and worked
-until a sustained backfill run, after which it stopped answering entirely —
-not a 429 or a 403, just silence, while Vietcap's *fundamentals* endpoint on a
-different host kept serving normally. That failure mode is why this module
-times out fast and stops after a run of failures instead of queueing 90-second
-stalls. VPS was then compared against the live board and is the better source
-regardless: it carries the current session's close (72,200 for FPT on the day
-this was written) where DNSE lagged a day and disagreed on the prior close.
+**Sources, tried in order per ticker.** DNSE first, then Vietcap's chart
+endpoint one ticker at a time. VPS (`histdatafeed.vps.com.vn`) was the source
+until December 2026, when it began answering every request with an HTML error
+page locally and timing out from GitHub's runners: a fresh warehouse got no
+history at all and breadth/signals published empty. All three agreed to the
+share on VGS's last two closes when the switch was made. A source that fails
+`SOURCE_FAILURE_LIMIT` tickers in a row is dropped for the rest of the run,
+and the run stops only when every source has been dropped, so one dead feed
+cannot cost the whole backfill again. Vietcap batches of several tickers now
+return an empty list, so it is called with one symbol per request.
 
 Note the separation of concerns: this fills in prices only. Foreign flow has no
 free historical source anywhere, so those columns still accumulate forward from
@@ -27,57 +29,59 @@ import json
 import logging
 import time
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable
+
+import requests
 
 from pipeline.core.http import HttpClient
 from pipeline.core import warehouse as wh
 
 log = logging.getLogger(__name__)
 
-URL = "https://histdatafeed.vps.com.vn/tradingview/history"
+VPS_URL = "https://histdatafeed.vps.com.vn/tradingview/history"
+DNSE_URL = "https://services.entrade.com.vn/chart-api/v2/ohlcs/stock"
+VCI_URL = "https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart"
 HEADERS = {
     "Accept": "application/json",
-    # A browser-shaped agent: this is a TradingView-compatible feed and a
-    # library-looking agent gets less patience from it.
+    # A browser-shaped agent: these are TradingView-compatible feeds and a
+    # library-looking agent gets less patience from them.
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0",
+}
+VCI_HEADERS = {
+    **HEADERS,
+    "Content-Type": "application/json",
+    "Origin": "https://trading.vietcap.com.vn",
+    "Referer": "https://trading.vietcap.com.vn/",
 }
 # Trading days to request per ticker. 260 is about one calendar year.
 DEFAULT_BARS = 260
 # Seconds per trading day, padded for weekends and holidays, used to turn a bar
-# count into the `from` timestamp the feed expects.
+# count into the `from` timestamp the feeds expect.
 SECONDS_PER_TRADING_DAY = 86400 * 1.5
-# The feed quotes in thousands of VND (72.2 for a 72,200 VND close) while the
-# board collectors write plain VND. Mixing the two in eq_quote would put a
-# thousand-fold step in every ticker's history exactly where the backfill meets
-# the live rows, wrecking momentum, z-scores and the 52-week range at once.
+# VPS and DNSE quote in thousands of VND (72.2 for a 72,200 VND close); Vietcap
+# quotes plain VND. The board collectors write plain VND. Mixing the two in
+# eq_quote would put a thousand-fold step in every ticker's history exactly
+# where the backfill meets the live rows, wrecking momentum, z-scores and the
+# 52-week range at once, so each source states its own scale.
 PRICE_SCALE = 1000.0
+# Bars are stamped at the session's date in Vietnam, not UTC: the feeds place
+# the bar anywhere from 00:00 to 02:00 UTC, and a feed that moved it before
+# midnight UTC would shift every date by one.
+ICT = timezone(timedelta(hours=7))
 
-# Consecutive per-ticker failures that mean "the source stopped answering"
-# rather than "these tickers have no history". See the comment at the break.
-MAX_CONSECUTIVE_FAILURES = 40
+DEFAULT_SOURCES = ("dnse", "vietcap")
+# Consecutive per-ticker errors at one source that mean "this source stopped
+# answering" rather than "these tickers have no history". An unknown ticker is
+# not an error: DNSE answers it with a 400 and Vietcap with an empty list, and
+# both count as empty.
+SOURCE_FAILURE_LIMIT = 15
 
 
-def fetch_history(client: HttpClient, symbol: str, bars: int) -> list[dict[str, Any]]:
-    """Fetch one ticker's daily bars.
-
-    TradingView's UDF shape: parallel arrays of timestamps, opens, highs, lows,
-    closes and volumes, with `s` reporting status ("ok" or "no_data").
-    """
-    now = int(time.time())
-    block = client.get_json(
-        URL,
-        params={
-            "symbol": symbol,
-            "resolution": "D",
-            "from": now - int(bars * SECONDS_PER_TRADING_DAY),
-            "to": now,
-        },
-        headers=HEADERS,
-    )
+def _udf_rows(block: Any, scale: float) -> list[dict[str, Any]]:
+    """Parse TradingView's UDF shape: parallel arrays t/o/h/l/c/v."""
     if not isinstance(block, dict) or block.get("s") == "no_data":
         return []
-
     times = block.get("t") or []
     rows = []
     for i, ts in enumerate(times):
@@ -85,7 +89,7 @@ def fetch_history(client: HttpClient, symbol: str, bars: int) -> list[dict[str, 
             values = block.get(key) or []
             if i >= len(values):
                 return None
-            try:  # every numeric field arrives as a string
+            try:  # some feeds send every numeric field as a string
                 return float(values[i])
             except (TypeError, ValueError):
                 return None
@@ -93,22 +97,71 @@ def fetch_history(client: HttpClient, symbol: str, bars: int) -> list[dict[str, 
         close = at("c")
         if close is None:
             continue
-        # Timestamps arrive as strings ("1756944000"), not integers.
         try:
             seconds = int(float(ts))
         except (TypeError, ValueError):
             continue
-        scale = lambda v: None if v is None else v * PRICE_SCALE
+        scaled = lambda v: None if v is None else v * scale
         rows.append({
-            "t": datetime.fromtimestamp(seconds, tz=timezone.utc).date(),
-            "o": scale(at("o")), "h": scale(at("h")), "l": scale(at("l")),
-            "c": scale(close),
-            # The feed carries volume but not traded value; leaving it null is
+            "t": datetime.fromtimestamp(seconds, tz=ICT).date(),
+            "o": scaled(at("o")), "h": scaled(at("h")), "l": scaled(at("l")),
+            "c": scaled(close),
+            # The feeds carry volume but not traded value; leaving it null is
             # correct, since deriving it from close x volume would understate
             # any session with meaningful intraday range.
             "v": at("v"), "val": None,
         })
     return rows
+
+
+def _window(bars: int) -> tuple[int, int]:
+    now = int(time.time())
+    return now - int(bars * SECONDS_PER_TRADING_DAY), now
+
+
+def fetch_dnse(client: HttpClient, symbol: str, bars: int) -> list[dict[str, Any]]:
+    start, end = _window(bars)
+    try:
+        block = client.get_json(
+            DNSE_URL,
+            params={"symbol": symbol, "resolution": "1D", "from": start, "to": end},
+            headers=HEADERS,
+        )
+    except requests.HTTPError as exc:
+        # DNSE answers a ticker it does not know with 400 "invalid symbol".
+        if exc.response is not None and exc.response.status_code == 400:
+            return []
+        raise
+    return _udf_rows(block, PRICE_SCALE)
+
+
+def fetch_vietcap(client: HttpClient, symbol: str, bars: int) -> list[dict[str, Any]]:
+    _, end = _window(bars)
+    payload = client.post_json(
+        VCI_URL,
+        {"timeFrame": "ONE_DAY", "symbols": [symbol], "to": end + 86400, "countBack": bars},
+        headers=VCI_HEADERS,
+    )
+    if not isinstance(payload, list) or not payload:
+        return []
+    return _udf_rows(payload[0], 1.0)
+
+
+def fetch_vps(client: HttpClient, symbol: str, bars: int) -> list[dict[str, Any]]:
+    start, end = _window(bars)
+    block = client.get_json(
+        VPS_URL,
+        params={"symbol": symbol, "resolution": "D", "from": start, "to": end},
+        headers=HEADERS,
+    )
+    return _udf_rows(block, PRICE_SCALE)
+
+
+FETCHERS: dict[str, Callable[[HttpClient, str, int], list[dict[str, Any]]]] = {
+    "dnse": fetch_dnse,
+    "vietcap": fetch_vietcap,
+    "vps": fetch_vps,
+}
 
 
 def to_quotes(symbol: str, bars: list[dict[str, Any]], fetched_at: datetime) -> list[dict[str, Any]]:
@@ -152,6 +205,7 @@ def collect(
     dry_run: bool = False,
     delay: float = 0.35,
     skip_existing: bool = True,
+    sources: tuple[str, ...] = DEFAULT_SOURCES,
 ) -> dict[str, Any]:
     run_id = uuid.uuid4().hex[:12]
     started = wh.utcnow()
@@ -160,7 +214,10 @@ def collect(
     # a single stalled ticker costs 90 seconds, and the whole job silently
     # becomes a queue of timeouts.
     client = HttpClient(delay=delay, retries=1, timeout=12.0)
-    consecutive_failures = 0
+    live = [name for name in sources if name in FETCHERS]
+    if not live:
+        raise SystemExit(f"no known source in {sources}; choose from {sorted(FETCHERS)}")
+    misses = {name: 0 for name in live}
 
     con = None if dry_run else wh.connect()
     try:
@@ -202,41 +259,47 @@ def collect(
 
         targets = symbols[:limit] if limit else symbols
         stats: dict[str, Any] = {"targets": len(targets), "ok": 0, "empty": 0,
-                                 "failed": 0, "rows": 0, "written": 0}
+                                 "failed": 0, "rows": 0, "written": 0,
+                                 "by_source": {name: 0 for name in live}, "dropped": []}
         pending: list[dict[str, Any]] = []
 
         for i, symbol in enumerate(targets, 1):
-            try:
-                history = fetch_history(client, symbol, bars)
-            except Exception as exc:
-                log.debug("%s failed: %s", symbol, exc)
-                stats["failed"] += 1
-                consecutive_failures += 1
-                # A run of failures means the source has stopped answering, not
-                # that these particular tickers are bad. Stop and keep what we
-                # have; --skip-existing resumes from here on the next run.
-                #
-                # The threshold was 15, and it fired on a healthy source: the
-                # backfill is ordered by market cap, so the tail is thin UPCOM
-                # tickers that legitimately have no history, and a long stretch
-                # of them looks identical to throttling. It stopped with 850 of
-                # 1,729 tickers holding a single session each -- which is why
-                # momentum and 52-week range were only ever computed for a third
-                # of the market. 40 clears the longest natural run observed
-                # while still catching a source that has actually gone quiet.
-                if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
-                    log.warning(
-                        "stopping after %d consecutive failures at %s — the "
-                        "source appears to be throttling. Re-run later to resume.",
-                        consecutive_failures, symbol,
-                    )
-                    stats["stopped_early"] = True
+            history: list[dict[str, Any]] = []
+            answered = False
+            for name in list(live):
+                try:
+                    history = FETCHERS[name](client, symbol, bars)
+                except Exception as exc:
+                    log.debug("%s via %s failed: %s", symbol, name, exc)
+                    misses[name] += 1
+                    # A run of errors means the source has stopped answering,
+                    # not that these tickers are bad: drop it for this run and
+                    # let the next source carry on. VPS went this way in
+                    # December 2026 and, as the only source, took every ticker
+                    # with it.
+                    if misses[name] >= SOURCE_FAILURE_LIMIT:
+                        log.warning("dropping %s after %d consecutive errors at %s",
+                                    name, misses[name], symbol)
+                        live.remove(name)
+                        stats["dropped"].append(name)
+                    continue
+                misses[name] = 0
+                answered = True
+                if history:
+                    stats["by_source"][name] += 1
                     break
-                continue
 
-            consecutive_failures = 0
+            if not live:
+                log.warning("every source stopped answering at %s; re-run later "
+                            "to resume (tickers with history are skipped).", symbol)
+                stats["failed"] += 1
+                stats["stopped_early"] = True
+                break
             if not history:
-                stats["empty"] += 1
+                if answered:
+                    stats["empty"] += 1
+                else:
+                    stats["failed"] += 1
                 continue
 
             rows = to_quotes(symbol, history, started)
@@ -282,11 +345,14 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--delay", type=float, default=0.35)
     parser.add_argument("--no-skip", action="store_true", help="Refetch tickers that already have history")
+    parser.add_argument("--sources", default=",".join(DEFAULT_SOURCES),
+                        help=f"Comma-separated, tried in order (known: {', '.join(FETCHERS)})")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     symbols = [s.strip().upper() for s in args.symbols.split(",")] if args.symbols else None
-    stats = collect(symbols, args.bars, args.limit, args.dry_run, args.delay, not args.no_skip)
+    sources = tuple(x.strip().lower() for x in args.sources.split(",") if x.strip())
+    stats = collect(symbols, args.bars, args.limit, args.dry_run, args.delay, not args.no_skip, sources)
     print(json.dumps(stats, ensure_ascii=False, indent=2, default=str))
 
 
