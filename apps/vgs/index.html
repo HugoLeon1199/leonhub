@@ -97,6 +97,14 @@ tr:last-child td{border-bottom:0}
 .tile .n{font-size:11.5px; color:var(--muted); display:block; margin-top:3px}
 
 ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px}
+.facts{margin:8px 0 2px; font-size:12.5px; color:var(--muted)} .facts b{color:var(--text); font-variant-numeric:tabular-nums}
+ul.news{list-style:none; margin:0; padding:0}
+ul.news li{display:grid; grid-template-columns:78px 1fr; gap:2px 10px; padding:8px 13px; border-bottom:1px solid var(--line); font-size:13px}
+ul.news li:last-child{border-bottom:0}
+ul.news .d{color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+ul.news .g{display:inline-block; font-size:10.5px; color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:0 6px; margin-right:6px}
+ul.news .s{font-size:11.5px; color:var(--muted); margin-left:6px}
+ul.news li.new .d{color:var(--accent); font-weight:600}
 .warnbox{border:1px solid var(--line); border-left:3px solid var(--warn); background:var(--panel);
          border-radius:0 9px 9px 0; padding:11px 15px; margin-top:8px}
 .warnbox p{margin:0 0 4px; font-size:12.5px; color:var(--muted); max-width:86ch}
@@ -118,8 +126,7 @@ ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px
 <body>
 <div class="page" id="body">
   <h1>VGS · Ống thép Việt - Đức VG PIPE · HNX</h1>
-  <p class="sub">Trang theo dõi để mua VGS theo một kế hoạch viết sẵn. Giá cập nhật mỗi giờ trong phiên. Trạng thái mua/chờ
-    bên dưới do quy tắc tính từ giá mới nhất, quy tắc nào cũng ghi rõ ở bảng "Quy tắc". Ghi chú AI viết sau mỗi phiên.</p>
+  <p class="sub">Giá cập nhật mỗi giờ trong phiên. Mua hay chờ do quy tắc tính từ giá mới nhất; AI ghi chú sau mỗi phiên.</p>
 
   <div class="quote" id="quote"><span class="p">…</span></div>
 
@@ -127,9 +134,13 @@ ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px
   <div class="note" id="note"></div>
 
   <section>
-    <h2 class="sec">Giá và các vùng trong kế hoạch</h2>
-    <p class="cap" id="chart-cap">Dải xanh lá là vùng mua dài hạn phần 1. Dải xanh dương là vùng mua lướt khi giá điều chỉnh
-      (từ EMA50 đến EMA20, tự dịch theo giá). Đưa chuột hoặc chạm vào biểu đồ để xem từng phiên.</p>
+    <h2 class="sec">Giới thiệu</h2>
+    <div class="card pad"><ul class="plain" id="intro"></ul><p class="facts" id="facts"></p></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Giá và các vùng mua</h2>
+    <p class="cap">Xanh lá: vùng mua dài hạn phần 1. Xanh dương: vùng mua lướt (EMA50 đến EMA20, tự dịch theo giá).</p>
     <div class="tools" role="group" aria-label="Khung thời gian">
       <button data-r="65">3 tháng</button><button data-r="130" aria-pressed="true">6 tháng</button>
       <button data-r="260">1 năm</button><button data-r="h">Theo giờ</button>
@@ -139,23 +150,27 @@ ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px
         <span><i style="background:var(--e20)"></i>EMA20</span><span><i style="background:var(--e50)"></i>EMA50</span>
         <span><i style="background:var(--e200)"></i>EMA200</span>
         <span><i class="box" style="background:var(--zone-core)"></i>Mua dài hạn phần 1</span>
-        <span><i class="box" style="background:var(--zone-trade)"></i>Mua lướt khi điều chỉnh</span>
+        <span><i class="box" style="background:var(--zone-trade)"></i>Mua lướt</span>
       </div>
     </div>
   </section>
 
   <section>
     <h2 class="sec">Quy tắc và trạng thái lúc này</h2>
-    <p class="cap">Mỗi dòng là một điều kiện trong kế hoạch, kèm con số tính từ giá mới nhất. "Đạt" nghĩa là điều kiện đúng
-      ngay lúc này. Điều kiện về khối lượng chỉ chắc khi phiên đã đóng cửa.</p>
+    <p class="cap">"Đạt" là điều kiện đúng ngay lúc này. Điều kiện khối lượng chỉ chắc khi phiên đã đóng cửa.</p>
     <div class="card wrap"><table id="rules" class="stack"></table></div>
     <p class="cap" id="liq" style="margin-top:8px"></p>
   </section>
 
   <section>
-    <h2 class="sec">Khối lượng khớp theo vùng giá, 250 phiên</h2>
-    <p class="cap">Thanh dài là vùng giá nhiều người đã mua trong năm qua. Khi giá quay lại đó, người mua cũ dễ bán ra để
-      hòa vốn, nên giá khó đi qua nhanh. Vạch đỏ là giá hiện tại.</p>
+    <h2 class="sec">Tin tức</h2>
+    <div class="card"><ul class="news" id="news"></ul></div>
+    <div class="tools" style="margin-top:8px"><button id="more" hidden>Xem thêm</button></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Vùng giá nhiều người đã mua (250 phiên)</h2>
+    <p class="cap">Giá quay lại vùng thanh dài thì người mua cũ dễ bán ra để hòa vốn. Vạch đỏ là giá hiện tại.</p>
     <div class="card pad"><div class="chart" id="vp"></div></div>
   </section>
 
@@ -173,12 +188,11 @@ ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px
 
   <section>
     <h2 class="sec">Bán phần dài hạn nếu xảy ra một trong bốn điều</h2>
-    <p class="cap">AI soát bốn điều này sau mỗi báo cáo quý và mỗi tin lớn.</p>
     <div class="card wrap"><table id="sell"></table></div>
   </section>
 
   <section>
-    <h2 class="sec">Những điều sẽ làm đổi kết luận</h2>
+    <h2 class="sec">Cần theo dõi</h2>
     <div class="card pad"><ul class="plain" id="watch"></ul></div>
   </section>
 </div>
@@ -195,12 +209,13 @@ const up100 = v => Math.ceil(v / 100) * 100, down100 = v => Math.floor(v / 100) 
 const dmy = s => { const [y, m, d] = s.slice(0, 10).split("-"); return `${+d}/${+m}/${y}`; };
 const STATE = {open:"đang giao dịch", break:"nghỉ trưa", pre:"chưa mở phiên", closed:"đã đóng cửa"};
 
-let W = null, PLAN = null, NOTE = null, RANGE = "130";
+let W = null, PLAN = null, NOTE = null, NEWS = [], RANGE = "130", SHOW = 6;
 
 function load(){
   const get = f => fetch("../../data/watch/" + f, {cache:"no-cache"}).then(r => { if(!r.ok) throw new Error(f + " " + r.status); return r.json(); });
-  return Promise.all([get("vgs.json"), get("vgs_plan.json"), get("vgs_note.json").catch(() => null)])
-    .then(([w, p, n]) => { W = w; PLAN = p; NOTE = n; render(); })
+  return Promise.all([get("vgs.json"), get("vgs_plan.json"), get("vgs_note.json").catch(() => null),
+                      get("vgs_news.json").catch(() => null)])
+    .then(([w, p, n, nw]) => { W = w; PLAN = p; NOTE = n; NEWS = (nw && nw.items) || []; render(); })
     .catch(err => { el("body").insertAdjacentHTML("beforeend", `<p class="msg">Không tải được dữ liệu (${esc(err.message)}).</p>`); });
 }
 
@@ -262,7 +277,7 @@ function rulesTable(r){
   el("rules").innerHTML = "<thead><tr><th>Điều kiện</th><th>Quy tắc</th><th>Số lúc này</th><th>Trạng thái</th></tr></thead><tbody>" +
     rows.map(([a, b, c2, d]) => `<tr><td style="white-space:nowrap;font-weight:600">${a}</td><td>${esc(b)}</td><td class="num" data-k="Lúc này">${c2}</td><td data-k="Trạng thái">${d}</td></tr>`).join("") + "</tbody>";
   const val20 = I.vol20 * r.P / 1e9;
-  el("liq").textContent = `Thanh khoản: trung bình ${fmt(I.vol20)} cổ phiếu, khoảng ${fmt(val20, 2)} tỷ đồng mỗi phiên (20 phiên). Mỗi lần mua hay bán nên dưới ${fmt(val20 * 100, 0)} triệu đồng (một phần mười), để không tự đẩy giá.`;
+  el("liq").textContent = `Mỗi phiên khớp khoảng ${fmt(I.vol20)} cổ phiếu (${fmt(val20, 2)} tỷ). Mỗi lệnh nên dưới ${fmt(val20 * 100, 0)} triệu để không tự đẩy giá.`;
 }
 
 function header(){
@@ -376,7 +391,7 @@ function profile(){
 function fundamentals(r){
   const P = r.P;
   const live = {pe: [P / PLAN.eps_ttm, 2], pb: [P / PLAN.bvps, 2], dy: [PLAN.dps / P * 100, 2]};
-  el("fund-cap").textContent = `Theo ${PLAN.based_on}. P/E, P/B và tỷ suất cổ tức tính lại theo giá ${fmt(P)}; các số còn lại giữ đến báo cáo quý sau.`;
+  el("fund-cap").textContent = `Số đến quý 3/2026. P/E, P/B và cổ tức tính theo giá ${fmt(P)}.`;
   el("fund").innerHTML = PLAN.fund.map(([k, v, unit, n]) => {
     const [val, d] = typeof v === "string" ? live[v] : [v, v % 1 ? 1 : 0];
     return `<div class="tile"><span class="k">${esc(k)}</span><span class="v">${fmt(val, d)} <small class="dim">${esc(unit)}</small></span><span class="n">${esc(n)}</span></div>`;
@@ -395,9 +410,36 @@ function lists(){
   el("watch").innerHTML = PLAN.watch.map(w => `<li>${esc(w)}</li>`).join("");
 }
 
+function intro(r){
+  const it = PLAN.intro || {lines:[]};
+  el("intro").innerHTML = it.lines.map(x => `<li>${esc(x)}</li>`).join("");
+  const cap = r.P * PLAN.shares / 1e9;
+  el("facts").innerHTML = `Vốn hóa <b>${fmt(cap)} tỷ</b> · <b>${fmt(PLAN.shares / 1e6, 1)} triệu</b> cổ phiếu · ` +
+    `tự do chuyển nhượng <b>${fmt(it.free_float)}%</b> · nước ngoài nắm <b>${fmt(it.foreign, 1)}%</b>`;
+}
+
+function news(){
+  // The AI's daily note may carry fresh items; they go on top of the kept list.
+  const seen = new Set(), rows = [];
+  const fromNote = ((NOTE && NOTE.news) || []).map(n => ({d:n.date, g:"Mới", t:n.title, src:"", url:n.url, fresh:true}));
+  for (const n of [...fromNote, ...NEWS]) {
+    const key = n.url || n.d + n.t;
+    if (seen.has(key)) continue;
+    seen.add(key); rows.push(n);
+  }
+  rows.sort((a, b) => b.d.localeCompare(a.d));
+  el("news").innerHTML = rows.slice(0, SHOW).map(n =>
+    `<li class="${n.fresh ? "new" : ""}"><span class="d">${dmy(n.d)}</span><span><span class="g">${esc(n.g)}</span>${esc(n.t)}` +
+    (n.url ? `<a class="s" href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.src || "nguồn")}</a>` : (n.src ? `<span class="s">${esc(n.src)}</span>` : "")) +
+    `</span></li>`).join("") || '<li><span class="d">—</span><span class="dim">Chưa có tin.</span></li>';
+  const more = el("more");
+  more.hidden = rows.length <= SHOW;
+  more.textContent = `Xem thêm (${rows.length - SHOW} tin)`;
+}
+
 function render(){
   const r = evaluate();
-  header(); verdicts(r); note(); rulesTable(r); chart(r); profile(); fundamentals(r); scenarios(r); lists();
+  header(); verdicts(r); note(); intro(r); rulesTable(r); news(); chart(r); profile(); fundamentals(r); scenarios(r); lists();
 }
 
 document.querySelectorAll(".tools button").forEach(b => b.addEventListener("click", () => {
@@ -405,6 +447,7 @@ document.querySelectorAll(".tools button").forEach(b => b.addEventListener("clic
   document.querySelectorAll(".tools button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   if (W) chart(evaluate());
 }));
+el("more").addEventListener("click", () => { SHOW = 1000; news(); });
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (W) { chart(evaluate()); profile(); } }, 150); });
 load();
 // The file changes about once an hour during the session; check every 10 minutes.

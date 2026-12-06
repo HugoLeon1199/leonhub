@@ -37,7 +37,7 @@
     "hit": false
    },
    {
-    "rule": "Cổ đông lớn (nhóm bà Thúy, bà Huyền, ông Khánh) đăng ký bán ra.",
+    "rule": "Cổ đông lớn (nhóm bà Thủy, bà Huyền, ông Khánh) đăng ký bán ra.",
     "hit": false
    },
    {
@@ -131,7 +131,7 @@
    "why": "Lãi giữ như 4 quý vừa qua (EPS 4.499 × P/E 5,13)."
   }
  ],
- "scen_note": "P/E 5,13 là mức mà chỉ 25% số quý từ 2018 có P/E thấp hơn. Giá mục tiêu 28.000 của ACBS (25/3/2026) cần thị trường trả P/E cao hơn mức này.",
+ "scen_note": "Cả ba dùng P/E 5,13, thấp hơn 75% số quý từ 2018. ACBS đặt mục tiêu 28.000 (25/3/2026), cần P/E cao hơn.",
  "watch": [
   "Cuối tháng 1/2027: báo cáo tài chính quý 4/2026. Quyết định phần mua thứ hai.",
   "Nghị quyết ngày 25/11/2026 sửa ngành nghề kinh doanh (bản scan, chưa đọc được). Nếu mở thêm mảng bất động sản, rủi ro về vốn tăng.",
@@ -164,5 +164,17 @@
    "Ban kiểm soát từ nhiệm, Báo Đầu tư",
    "https://baodautu.vn/thanh-vien-ban-kiem-soat-thep-viet-duc-dong-loat-tu-nhiem-d385726.html"
   ]
- ]
+ ],
+ "intro": {
+  "lines": [
+   "Sản xuất ống thép (ống hàn đen, ống mạ kẽm) và thép xây dựng qua công ty con Thép Việt Đức (nắm 99,94%). Thành lập 2002, lên sàn HNX ngày 4/12/2008.",
+   "Theo công ty tự giới thiệu: năm 2025 đứng thứ 4 về ống thép (7,39% thị phần) và thứ 3 về thép xây dựng (5%). Khoảng 30% sản lượng xuất khẩu, sang Mỹ, Canada, EU, Indonesia, Lào, Myanmar.",
+   "Năm 2025: doanh thu 7.319 tỷ, lãi sau thuế 217 tỷ. Biên lãi gộp chỉ 3,9%: lãi rất nhạy với giá thép và giá nguyên liệu.",
+   "Nắm 28,6% Tập đoàn Sản xuất Thép Việt Đức. Phần lãi từ công ty này đang chiếm hơn một phần ba lãi trước thuế.",
+   "Đang làm bất động sản: khu đô thị Việt Đức Legend City (62,5 ha, khoảng 6.269 tỷ, hợp tác với Vinaconex) và nhà ở xã hội KiraHome.",
+   "Chủ tịch là bà Nguyễn Thị Thanh Thủy (nắm 25,67%), vợ cựu chủ tịch Lê Minh Hải. Ba cổ đông lớn nhất cộng lại nắm 39,06%."
+  ],
+  "free_float": 55.0,
+  "foreign": 0.3
+ }
 }
