@@ -15,14 +15,14 @@
   --text:#e7edf3; --muted:#8b98a8; --accent:#38d39f;
   --pos:#38d39f; --neg:#f0655a; --warn:#e0a83c; --grid:#232c37;
   --e20:#e0a83c; --e50:#5aa9f0; --e200:#c678dd;
-  --zone-core:rgba(56,211,159,.13); --zone-trade:rgba(90,169,240,.16);
+  --zone-core:rgba(56,211,159,.13); --zone-trade:rgba(90,169,240,.16); --vw:#ff8fc8;
 }
 :root[data-theme="light"]{
   --bg:#f4f6f8; --panel:#ffffff; --panel-2:#eaeff4; --line:#d5dee6;
   --text:#141b22; --muted:#5d6b7a; --accent:#0c8a63;
   --pos:#0a7d5c; --neg:#c2402f; --warn:#8a6412; --grid:#e3e9ef;
   --e20:#b07a12; --e50:#1f6fbf; --e200:#8e44ad;
-  --zone-core:rgba(12,138,99,.12); --zone-trade:rgba(31,111,191,.12);
+  --zone-core:rgba(12,138,99,.12); --zone-trade:rgba(31,111,191,.12); --vw:#c2307a;
 }
 *{box-sizing:border-box}
 body{margin:0; background:var(--bg); color:var(--text); min-height:100%;
@@ -97,6 +97,8 @@ tr:last-child td{border-bottom:0}
 .tile .n{font-size:11.5px; color:var(--muted); display:block; margin-top:3px}
 
 ul.plain{margin:0; padding-left:18px; font-size:13px} ul.plain li{margin:0 0 5px}
+.money{margin-top:10px} .money h3{font-size:13px; margin:0 0 6px; font-weight:700}
+.tools.layers button{font-size:11.5px}
 .facts{margin:8px 0 2px; font-size:12.5px; color:var(--muted)} .facts b{color:var(--text); font-variant-numeric:tabular-nums}
 ul.news{list-style:none; margin:0; padding:0}
 ul.news li{display:grid; grid-template-columns:78px 1fr; gap:2px 10px; padding:8px 13px; border-bottom:1px solid var(--line); font-size:13px}
@@ -140,10 +142,14 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
 
   <section>
     <h2 class="sec">Giá và các vùng mua</h2>
-    <p class="cap">Xanh lá: vùng mua dài hạn phần 1. Xanh dương: vùng mua lướt (EMA50 đến EMA20, tự dịch theo giá).</p>
+    <p class="cap">Xanh lá: vùng mua dài hạn phần 1. Xanh dương: vùng mua lướt. Thanh ngang bên phải: tiền khớp ở từng mức giá trong khoảng đang xem, thanh cam là mức nhiều tiền nhất. Tam giác: phiên tiền lớn (khối lượng từ 2 lần trung bình 20 phiên), xanh là giá tăng, đỏ là giá giảm.</p>
     <div class="tools" role="group" aria-label="Khung thời gian">
       <button data-r="65">3 tháng</button><button data-r="130" aria-pressed="true">6 tháng</button>
       <button data-r="260">1 năm</button><button data-r="h">Theo giờ</button>
+    </div>
+    <div class="tools layers" role="group" aria-label="Lớp trên biểu đồ">
+      <button data-l="vp" aria-pressed="true">Khối lượng theo giá</button><button data-l="big" aria-pressed="true">Tiền lớn</button>
+      <button data-l="avwap" aria-pressed="true">Giá vốn từ đáy</button><button data-l="ema" aria-pressed="true">EMA</button>
     </div>
     <div class="card pad"><div class="chart" id="chart"></div>
       <div class="legend">
@@ -151,8 +157,11 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
         <span><i style="background:var(--e200)"></i>EMA200</span>
         <span><i class="box" style="background:var(--zone-core)"></i>Mua dài hạn phần 1</span>
         <span><i class="box" style="background:var(--zone-trade)"></i>Mua lướt</span>
+        <span><i style="background:var(--vw)"></i>Giá vốn từ đáy</span>
       </div>
     </div>
+    <div class="card pad money"><h3>Tiền lớn đang ở đâu</h3><ul class="plain" id="money"></ul>
+      <p class="facts">Không ai thấy được tài khoản của cá mập. Các dòng trên đọc dấu vết của họ qua giá và khối lượng.</p></div>
   </section>
 
   <section>
@@ -166,12 +175,6 @@ ul.news li.new .d{color:var(--accent); font-weight:600}
     <h2 class="sec">Tin tức</h2>
     <div class="card"><ul class="news" id="news"></ul></div>
     <div class="tools" style="margin-top:8px"><button id="more" hidden>Xem thêm</button></div>
-  </section>
-
-  <section>
-    <h2 class="sec">Vùng giá nhiều người đã mua (250 phiên)</h2>
-    <p class="cap">Giá quay lại vùng thanh dài thì người mua cũ dễ bán ra để hòa vốn. Vạch đỏ là giá hiện tại.</p>
-    <div class="card pad"><div class="chart" id="vp"></div></div>
   </section>
 
   <section>
@@ -210,6 +213,7 @@ const dmy = s => { const [y, m, d] = s.slice(0, 10).split("-"); return `${+d}/${
 const STATE = {open:"đang giao dịch", break:"nghỉ trưa", pre:"chưa mở phiên", closed:"đã đóng cửa"};
 
 let W = null, PLAN = null, NOTE = null, NEWS = [], RANGE = "130", SHOW = 6;
+const LAYER = {vp:true, big:true, avwap:true, ema:true};
 
 function load(){
   const get = f => fetch("../../data/watch/" + f, {cache:"no-cache"}).then(r => { if(!r.ok) throw new Error(f + " " + r.status); return r.json(); });
@@ -300,11 +304,72 @@ function note(){
     (days > 4 ? ' <span class="warn">Ghi chú đã cũ hơn 4 ngày: tin vào bảng quy tắc ở dưới, nó tính theo giá mới nhất.</span>' : "") + "</p>";
 }
 
+// ---------- where the money traded ----------
+// Each bar's volume is spread evenly over the price buckets its high-low range
+// touches, and counted as money at the bucket's middle price (tỷ đồng).
+function volProfile(bars, step){
+  const bins = new Map();
+  for (const b of bars) {
+    const k0 = Math.floor(b[3] / step), k1 = Math.floor(b[2] / step), n = k1 - k0 + 1;
+    for (let k = k0; k <= k1; k++) bins.set(k, (bins.get(k) || 0) + b[5] / n * (k * step + step / 2) / 1e9);
+  }
+  const rows = [...bins.entries()].map(([k, v]) => ({p0:k * step, p1:(k + 1) * step, v})).sort((a, b) => a.p0 - b.p0);
+  const total = rows.reduce((t, r) => t + r.v, 0), poc = rows.reduce((m, r) => r.v > m.v ? r : m, rows[0]);
+  // Value area: the richest buckets that together hold 70% of the money.
+  let acc = 0; const va = [];
+  for (const r of [...rows].sort((a, b) => b.v - a.v)) { va.push(r); acc += r.v; if (acc >= total * 0.7) break; }
+  return {rows, total, poc, va:[Math.min(...va.map(r => r.p0)), Math.max(...va.map(r => r.p1))]};
+}
+// Sessions whose volume is at least twice the average of the 20 before them.
+function bigSessions(bars){
+  const out = new Map();
+  for (let i = 20; i < bars.length; i++) {
+    let avg = 0; for (let j = i - 20; j < i; j++) avg += bars[j][5]; avg /= 20;
+    if (avg && bars[i][5] >= 2 * avg) out.set(i, {ratio:bars[i][5] / avg, up:bars[i][4] >= bars[i - 1][4]});
+  }
+  return out;
+}
+// Average cost of everyone who bought from the 52-week low on (anchored VWAP).
+function costFromLow(bars){
+  const from = bars.length - Math.min(250, bars.length);
+  let lowI = from; for (let i = from; i < bars.length; i++) if (bars[i][3] < bars[lowI][3]) lowI = i;
+  const line = new Array(bars.length).fill(null); let num = 0, den = 0;
+  for (let i = lowI; i < bars.length; i++) { const b = bars[i]; num += (b[2] + b[3] + b[4]) / 3 * b[5]; den += b[5]; line[i] = den ? num / den : null; }
+  return {lowI, low:bars[lowI][3], date:bars[lowI][0], line, now:line[bars.length - 1]};
+}
+let MONEY = null;
+function moneyFacts(){
+  const d = W.d, big = bigSessions(d), cost = costFromLow(d);
+  const since = volProfile(d.slice(cost.lowI), 250), year = volProfile(d.slice(-250), 500);
+  let nUp = 0, nDn = 0, lastBig = null, upV = 0, dnV = 0;
+  for (let i = d.length - 60; i < d.length; i++) {
+    const g = big.get(i); if (g) { g.up ? nUp++ : nDn++; lastBig = i; }
+    if (d[i][4] > d[i - 1][4]) upV += d[i][5]; else if (d[i][4] < d[i - 1][4]) dnV += d[i][5];
+  }
+  MONEY = {big, cost, since, year, nUp, nDn, lastBig, updown: dnV ? upV / dnV : null};
+}
+function moneyCard(r){
+  const m = MONEY, P = r.P, c = m.cost, vsCost = pct(P, c.now), yp = m.year.poc, sp = m.since.poc;
+  const lines = [
+    `Người mua từ đáy ${fmt(c.low)} (${dmy(c.date)}) có giá vốn trung bình <b>${fmt(c.now)}</b>. Giá hiện tại ${vsCost >= 0 ? "cao hơn" : "thấp hơn"} ${fmt(Math.abs(vsCost), 1)}%: họ đang ${vsCost >= 0 ? "lãi" : "lỗ"}.`,
+    `Từ đáy, tiền đổ vào nhiều nhất ở <b>${fmt(sp.p0)}–${fmt(sp.p1)}</b> (${fmt(sp.v)} tỷ). 70% tiền khớp nằm trong ${fmt(m.since.va[0])}–${fmt(m.since.va[1])}: vùng đỡ giá.`,
+    `Cả năm qua, tiền khớp nhiều nhất ở <b>${fmt(yp.p0)}–${fmt(yp.p1)}</b> (${fmt(yp.v)} tỷ).` + (yp.p0 > P
+      ? ` Người mua ở đó đang lỗ khoảng ${fmt(Math.abs(pct(P, (yp.p0 + yp.p1) / 2)), 0)}%, dễ bán ra khi giá lên gần.`
+      : " Giá đang ở trên vùng này."),
+    `60 phiên qua: <b>${m.nUp}</b> phiên tiền lớn mua vào, <b>${m.nDn}</b> phiên tiền lớn bán ra.` +
+      (m.lastBig != null ? ` Gần nhất ${dmy(W.d[m.lastBig][0])}, giá ${m.big.get(m.lastBig).up ? "tăng" : "giảm"}, khối lượng gấp ${fmt(m.big.get(m.lastBig).ratio, 1)} lần.` : "") +
+      (m.updown ? ` Khối lượng phiên tăng gấp ${fmt(m.updown, 2)} lần phiên giảm.` : ""),
+  ];
+  if (PLAN.whales) lines.push(esc(PLAN.whales));
+  el("money").innerHTML = lines.map(x => `<li>${x}</li>`).join("");
+}
+
 // ---------- price chart ----------
 function chart(r){
   const host = el("chart");
   const hourly = RANGE === "h";
   const rows = hourly ? W.h.map(b => [b[0], b[1], b[2], b[3], b[4], b[5]]) : W.d.slice(-(+RANGE));
+  const off = hourly ? 0 : W.d.length - rows.length;
   const Wd = Math.max(300, host.clientWidth), H = Wd < 560 ? 300 : 380, padL = 4, padR = 52, top = 10, volH = 52, gap = 8;
   const priceH = H - top - volH - gap - 18;
   const c = PLAN.core, t = PLAN.trade;
@@ -331,6 +396,18 @@ function chart(r){
   parts.push(level(r.brk, "Mua khi vượt", "var(--e200)"));
   parts.push(level(r.stopA, "Cắt lỗ lướt", "var(--neg)"));
   if (!hourly) parts.push(level(c.p3_deep, "Mua mạnh", "var(--pos)"));
+  // money by price over the visible range, drawn leftwards from the price axis
+  if (LAYER.vp) {
+    const stepP = [100, 250, 500, 1000].find(sz => (hi - lo) / sz <= 30) || 1000;
+    const vp = volProfile(rows, stepP), vmaxP = Math.max(...vp.rows.map(q => q.v)), maxW = (Wd - padL - padR) * 0.26;
+    for (const q of vp.rows) {
+      if (q.p1 < lo || q.p0 > hi) continue;
+      const y0 = y(Math.min(q.p1, hi)), y1 = y(Math.max(q.p0, lo)), w = q.v / vmaxP * maxW;
+      const isPoc = q === vp.poc, inVa = q.p0 >= vp.va[0] && q.p1 <= vp.va[1];
+      parts.push(`<rect x="${Wd - padR - w}" y="${y0 + 0.5}" width="${w}" height="${Math.max(1, y1 - y0 - 1)}" fill="${isPoc ? "var(--warn)" : inVa ? "var(--e50)" : "var(--muted)"}" opacity="${isPoc ? .6 : inVa ? .28 : .16}"/>`);
+      if (isPoc) parts.push(`<text class="lvl" x="${Wd - padR - w - 4}" y="${(y0 + y1) / 2 + 3}" text-anchor="end" fill="var(--warn)">${Wd < 500 ? "" : "Nhiều tiền nhất "}${fmt(q.v)} tỷ</text>`);
+    }
+  }
   // volume
   rows.forEach((b, i) => {
     const up = b[4] >= b[1], h = b[5] / vmax * volH;
@@ -345,9 +422,26 @@ function chart(r){
       `<rect x="${x(i) - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yo - yc))}" fill="${col}"/>`);
   });
   else parts.push(`<path d="${rows.map((b, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(b[4]).toFixed(1)).join("")}" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
-  if (!hourly) [[6, "var(--e20)"], [7, "var(--e50)"], [8, "var(--e200)"]].forEach(([k, col]) => {
+  if (!hourly && LAYER.ema) [[6, "var(--e20)"], [7, "var(--e50)"], [8, "var(--e200)"]].forEach(([k, col]) => {
     const pts = rows.map((b, i) => b[k] == null ? null : [x(i), y(b[k])]).filter(Boolean);
     parts.push(`<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="1.3"/>`);
+  });
+  // average cost of buyers since the 52-week low
+  if (!hourly && LAYER.avwap) {
+    const L = MONEY.cost.line, pts = rows.map((b, i) => L[i + off] == null ? null : [x(i), y(L[i + off])]).filter(Boolean);
+    if (pts.length > 1) {
+      parts.push(`<path d="${pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("")}" fill="none" stroke="var(--vw)" stroke-width="1.6" stroke-dasharray="6 3"/>`);
+      const e = pts[pts.length - 1];
+      parts.push(`<text class="lvl" x="${e[0] - 4}" y="${e[1] + 13}" text-anchor="end" fill="var(--vw)">Giá vốn từ đáy ${fmt(MONEY.cost.now)}</text>`);
+    }
+  }
+  // sessions with big money: triangle under the bar if the price rose, over it if it fell
+  if (!hourly && LAYER.big) rows.forEach((b, i) => {
+    const g = MONEY.big.get(i + off); if (!g) return;
+    const cx = x(i), s2 = Math.max(3.5, Math.min(6, step * 0.45));
+    parts.push(g.up
+      ? `<path d="M${cx},${y(b[3]) + 4} l${s2},${s2 * 1.6} l${-2 * s2},0 z" fill="var(--pos)"/>`
+      : `<path d="M${cx},${y(b[2]) - 4} l${s2},${-s2 * 1.6} l${-2 * s2},0 z" fill="var(--neg)"/>`);
   });
   // last price tag
   const last = rows[n - 1][4];
@@ -365,7 +459,9 @@ function chart(r){
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", ".6");
     tip.innerHTML = `<div><b>${hourly ? b[0].slice(11) + " " + dmy(b[0]) : dmy(b[0])}</b></div>` +
       `Mở ${fmt(b[1])} · Cao ${fmt(b[2])}<br>Thấp ${fmt(b[3])} · Đóng <b>${fmt(b[4])}</b>` + (prev ? ` <span class="${b[4] >= prev ? "pos" : "neg"}">${sgn(pct(b[4], prev), 1)}%</span>` : "") +
-      `<br>KL ${fmt(b[5])}` + (!hourly && b[6] ? `<br><span class="dim">EMA20 ${fmt(b[6])} · EMA50 ${fmt(b[7])} · EMA200 ${fmt(b[8])}</span>` : "");
+      `<br>KL ${fmt(b[5])}` + (!hourly && MONEY.big.get(i + off) ? ` <b class="${MONEY.big.get(i + off).up ? "pos" : "neg"}">tiền lớn, gấp ${fmt(MONEY.big.get(i + off).ratio, 1)} lần TB20</b>` : "") +
+      (!hourly && MONEY.cost.line[i + off] ? `<br><span style="color:var(--vw)">Giá vốn từ đáy ${fmt(MONEY.cost.line[i + off])}</span>` : "") +
+      (!hourly && b[6] ? `<br><span class="dim">EMA20 ${fmt(b[6])} · EMA50 ${fmt(b[7])} · EMA200 ${fmt(b[8])}</span>` : "");
     tip.hidden = false;
     const tw = tip.offsetWidth, sx = x(i) * box.width / Wd;
     tip.style.left = (sx + tw + 16 > box.width ? Math.max(0, sx - tw - 12) : sx + 12) + "px";
@@ -373,19 +469,6 @@ function chart(r){
   };
   svg.addEventListener("mousemove", show); svg.addEventListener("touchstart", show, {passive:true}); svg.addEventListener("touchmove", show, {passive:true});
   svg.addEventListener("mouseleave", () => { tip.hidden = true; cross.setAttribute("opacity", "0"); });
-}
-
-function profile(){
-  const host = el("vp"), rows = W.vp, P = W.last.p;
-  const Wd = Math.max(300, host.clientWidth), rowH = 15, H = rows.length * rowH + 6, padL = 52, padR = 58;
-  const vmax = Math.max(...rows.map(r => r[1]));
-  const parts = rows.slice().reverse().map((r, i) => {
-    const w = r[1] / vmax * (Wd - padL - padR), y = 3 + i * rowH, here = P >= r[0] && P < r[0] + 500;
-    return `<text class="axis" x="${padL - 6}" y="${y + 11}" text-anchor="end">${fmt(r[0])}</text>` +
-      `<rect x="${padL}" y="${y + 2}" width="${Math.max(1, w)}" height="${rowH - 4}" rx="2" fill="${here ? "var(--neg)" : r[0] >= 22000 ? "var(--muted)" : "var(--e50)"}" opacity="${here ? 1 : .7}"/>` +
-      (r[1] / vmax > .3 ? `<text class="axis" x="${padL + w + 5}" y="${y + 11}">${fmt(r[1] / 1e6, 1)} tr</text>` : "");
-  });
-  host.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}" height="${H}" role="img" aria-label="Khối lượng theo vùng giá">${parts.join("")}</svg>`;
 }
 
 function fundamentals(r){
@@ -439,16 +522,22 @@ function news(){
 
 function render(){
   const r = evaluate();
-  header(); verdicts(r); note(); intro(r); rulesTable(r); news(); chart(r); profile(); fundamentals(r); scenarios(r); lists();
+  moneyFacts();
+  header(); verdicts(r); note(); intro(r); rulesTable(r); news(); chart(r); moneyCard(r); fundamentals(r); scenarios(r); lists();
 }
 
-document.querySelectorAll(".tools button").forEach(b => b.addEventListener("click", () => {
+document.querySelectorAll(".tools button[data-r]").forEach(b => b.addEventListener("click", () => {
   RANGE = b.dataset.r;
-  document.querySelectorAll(".tools button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".tools button[data-r]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  if (W) chart(evaluate());
+}));
+document.querySelectorAll(".tools button[data-l]").forEach(b => b.addEventListener("click", () => {
+  LAYER[b.dataset.l] = !LAYER[b.dataset.l];
+  b.setAttribute("aria-pressed", String(LAYER[b.dataset.l]));
   if (W) chart(evaluate());
 }));
 el("more").addEventListener("click", () => { SHOW = 1000; news(); });
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (W) { chart(evaluate()); profile(); } }, 150); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (W) chart(evaluate()); }, 150); });
 load();
 // The file changes about once an hour during the session; check every 10 minutes.
 setInterval(load, 10 * 60 * 1000);
