@@ -1,4 +1,4 @@
-"""Vietnamese equity collector built on vnstock (VCI data source).
+"""Vietnamese equity collector on Vietcap (VCI) public services, called directly.
 
 Why VCI and not TCBS: TCBS's public REST endpoints answer 403 from this
 network, so building on them would leave the pipeline dark without warning.
@@ -25,8 +25,21 @@ from datetime import date, datetime
 from typing import Any
 
 from pipeline.core import warehouse as wh
+from pipeline.core.http import HttpClient
 
 log = logging.getLogger(__name__)
+
+# Vietcap's own services, called directly. Field names were probed 2026-12-06
+# (VGS: refPrice 19100, accumulatedValue 8877.55 = millions of VND).
+VCI_SYMBOLS_URL = "https://trading.vietcap.com.vn/api/price/symbols/getAll"
+VCI_BOARD_URL = "https://trading.vietcap.com.vn/api/price/symbols/getList"
+VCI_SEARCH_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v2/company/search-bar?language=1"
+VCI_HEADERS = {
+    "Accept": "application/json",
+    "Referer": "https://trading.vietcap.com.vn/",
+    "Origin": "https://trading.vietcap.com.vn",
+}
+VCI_IQ_HEADERS = {"Referer": "https://iq.vietcap.com.vn/", "Origin": "https://iq.vietcap.com.vn"}
 
 # vnstock prints promotional banners on import and warns liberally; neither is
 # useful in CI logs.
@@ -48,17 +61,6 @@ RATE_LIMIT_SLEEP = 60.0 / _RPM + 0.1
 RATE_LIMIT_BACKOFF = 65.0  # the limiter's own stated cooldown
 
 
-def _flatten(columns: Any) -> list[str]:
-    """price_board returns a MultiIndex; flatten to 'group.field' names."""
-    flat = []
-    for col in columns:
-        if isinstance(col, tuple):
-            flat.append(".".join(str(p) for p in col if p not in (None, "")))
-        else:
-            flat.append(str(col))
-    return flat
-
-
 def _million_vnd_to_vnd(value: Any) -> float | None:
     """Normalise VCI turnover to plain VND, the unit `eq_quote.value` holds.
 
@@ -73,87 +75,99 @@ def _million_vnd_to_vnd(value: Any) -> float | None:
         return None
 
 
+def _vci_client() -> HttpClient:
+    return HttpClient(delay=1.0, headers=VCI_HEADERS)
+
+
 def collect_listing(fetched_at: datetime) -> list[dict[str, Any]]:
-    from vnstock import Listing
+    """Every listed stock with exchange and its deepest ICB industry name.
 
-    listing = Listing(source=SOURCE)
+    Calls the two Vietcap services vnstock's `Listing` wrapped. vnstock itself
+    left PyPI in September 2026 (pip finds no version), which took every
+    workflow that installed it down at the install step for ten weeks.
+    """
+    client = _vci_client()
 
-    # all_symbols() carries only symbol and name. Exchange and ICB industry come
-    # from two separate calls, and the screener is far less useful without them
-    # (no sector facet, no peer comparison).
-    exchanges: dict[str, str] = {}
+    # The search bar returns one record per company with ICB levels 1-4; the
+    # deepest level present is the most specific industry name.
+    industries: dict[str, str] = {}
     try:
-        for rec in listing.symbols_by_exchange().to_dict("records"):
-            symbol = rec.get("symbol")
-            if isinstance(symbol, str):
-                exchanges[symbol.strip()] = rec.get("exchange")
-    except Exception as exc:
-        log.warning("symbols_by_exchange failed: %s", exc)
-
-    # symbols_by_industries returns one row per ICB level; the deepest level
-    # present is the most specific industry name for that ticker.
-    industries: dict[str, tuple[int, str]] = {}
-    try:
-        for rec in listing.symbols_by_industries().to_dict("records"):
-            symbol, name = rec.get("symbol"), rec.get("icb_name")
-            if not isinstance(symbol, str) or not name:
+        payload = client.get_json(VCI_SEARCH_URL, headers=VCI_IQ_HEADERS)
+        for rec in payload.get("data") or []:
+            symbol = rec.get("code")
+            if not isinstance(symbol, str):
                 continue
-            try:
-                level = int(rec.get("icb_level") or 0)
-            except (TypeError, ValueError):
-                level = 0
-            symbol = symbol.strip()
-            if symbol not in industries or level > industries[symbol][0]:
-                industries[symbol] = (level, str(name))
+            for level in (4, 3, 2, 1):
+                icb = rec.get(f"icbLv{level}") or {}
+                if icb.get("name"):
+                    industries[symbol.strip()] = str(icb["name"])
+                    break
     except Exception as exc:
-        log.warning("symbols_by_industries failed: %s", exc)
+        log.warning("industry search-bar failed: %s", exc)
 
     rows = []
-    for rec in listing.all_symbols().to_dict("records"):
+    for rec in client.get_json(VCI_SYMBOLS_URL):
         symbol = rec.get("symbol")
-        if not isinstance(symbol, str) or not symbol.strip():
+        if rec.get("type") != "STOCK" or not isinstance(symbol, str) or not symbol.strip():
             continue
         symbol = symbol.strip()
         rows.append({
             "symbol": symbol,
-            "organ_name": rec.get("organ_name"),
-            "exchange": exchanges.get(symbol),
-            "industry": (industries.get(symbol) or (0, None))[1],
+            "organ_name": rec.get("organName"),
+            # `board` is HSX/HNX/UPCOM, or DELISTED for a dead listing.
+            "exchange": rec.get("board"),
+            "industry": industries.get(symbol),
             "fetched_at": fetched_at,
         })
     return rows
 
 
-def collect_board(symbols: list[str], fetched_at: datetime) -> list[dict[str, Any]]:
+def collect_board(
+    symbols: list[str], fetched_at: datetime, exchanges: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
     """Fetch the full market board in batches, including foreign flow."""
-    from vnstock import Trading
-
-    trading = Trading(source=SOURCE)
+    client = _vci_client()
     rows: list[dict[str, Any]] = []
     today = date.today()
+    exchanges = exchanges or {}
+    # Delisted tickers only come back as placeholder rows; skip the round trip.
+    live = [s for s in symbols if exchanges.get(s) != "DELISTED"]
 
-    for start in range(0, len(symbols), BOARD_BATCH):
-        batch = symbols[start:start + BOARD_BATCH]
-        df = trading.price_board(batch)
-        df.columns = _flatten(df.columns)
+    def pick(rec: dict[str, Any], *names: str) -> Any:
+        for name in names:
+            value = rec.get(name)
+            if value is None or (isinstance(value, float) and value != value):
+                continue
+            return value
+        return None
 
-        def pick(rec: dict[str, Any], *names: str) -> Any:
-            for name in names:
-                value = rec.get(name)
-                # pandas fills absent cells with NaN, which is not None and is
-                # not falsy in a way that survives into DuckDB.
-                if value is None or (isinstance(value, float) and value != value):
-                    continue
-                return value
-            return None
-
-        for rec in df.to_dict("records"):
-            symbol = pick(rec, "listing.symbol", "symbol")
+    for start in range(0, len(live), BOARD_BATCH):
+        batch = live[start:start + BOARD_BATCH]
+        for item in client.post_json(VCI_BOARD_URL, json={"symbols": batch}) or []:
+            listing = item.get("listingInfo") or {}
+            match = item.get("matchPrice") or {}
+            symbol = pick(listing, "symbol") or pick(match, "symbol")
             # The board returns a placeholder row for tickers it cannot price
             # (delisted, suspended). They carry no symbol and must be dropped
             # rather than written as a NULL-keyed observation.
             if not symbol:
                 continue
+            rec = {
+                "listing.exchange": listing.get("board"),
+                "listing.ref_price": listing.get("refPrice"),
+                "listing.listed_share": listing.get("listedShare"),
+                "match.match_price": match.get("matchPrice"),
+                "match.avg_match_price": match.get("avgMatchPrice"),
+                "match.open_price": match.get("openPrice"),
+                "match.highest": match.get("highest"),
+                "match.lowest": match.get("lowest"),
+                "match.accumulated_volume": match.get("accumulatedVolume"),
+                "match.accumulated_value": match.get("accumulatedValue"),
+                "match.foreign_buy_value": match.get("foreignBuyValue"),
+                "match.foreign_sell_value": match.get("foreignSellValue"),
+                "match.foreign_buy_volume": match.get("foreignBuyVolume"),
+                "match.foreign_sell_volume": match.get("foreignSellVolume"),
+            }
             rows.append({
                 "symbol": symbol,
                 "as_of": today,
@@ -232,7 +246,13 @@ def collect_fundamentals(
     that point. `skip_existing` then lets the next run resume where this one
     stopped -- both matter because Actions cron can cut a long job short.
     """
-    from vnstock import Finance
+    try:
+        from vnstock import Finance
+    except ImportError as exc:  # left PyPI in 2026-09; vci_direct replaces this path
+        raise SystemExit(
+            "vnstock is not installed (it is no longer on PyPI). "
+            "Collect quarterly fundamentals with `python -m pipeline.sources.vci_direct`."
+        ) from exc
 
     stats: dict[str, Any] = {"rows": 0, "symbols": 0, "failed": 0}
     rows: list[dict[str, Any]] = []
@@ -342,7 +362,8 @@ def collect(
     fundamental_stats: dict[str, Any] = {}
 
     if what in ("board", "all"):
-        board = collect_board(symbols, fetched_at)
+        exchanges = {r["symbol"]: r["exchange"] for r in listing}
+        board = collect_board(symbols, fetched_at, exchanges)
         stats["board_rows"] = len(board)
         priced = [r for r in board if r.get("price")]
         stats["board_priced"] = len(priced)
@@ -400,7 +421,7 @@ def collect(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect VN equity data via vnstock")
+    parser = argparse.ArgumentParser(description="Collect VN equity data from Vietcap")
     parser.add_argument(
         "--what", choices=["board", "fundamentals", "all"], default="board",
         help="board = daily prices + foreign flow; fundamentals = quarterly panel",

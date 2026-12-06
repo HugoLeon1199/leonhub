@@ -36,6 +36,12 @@ serving. Price history comes from VPS instead (`histdatafeed.vps.com.vn`,
 TradingView UDF shape), which also proved more accurate — it carries the current
 session's close where DNSE lagged a day and disagreed on the prior one.
 
+**vnstock left PyPI in September 2026.** `pip install vnstock` finds no version at all, so every workflow
+that installed it failed at the install step from 2026-09-25, and after 60 days without a commit GitHub set
+every scheduled workflow to `disabled_inactivity`. `vn_equity.py` now calls the Vietcap services vnstock
+wrapped (`price/symbols/getAll`, `price/symbols/getList`, `company/search-bar`). A dead install step is
+invisible on the site except as staleness: watch the newest `data:` commit date, not the workflow badge.
+
 **SSI iBoard is not an API we are entitled to, and it blocks by IP.** The
 endpoint carries no key; the collector reaches it by sending
 `Referer: iboard.ssi.com.vn` to impersonate SSI's own web client. Measured

@@ -1,7 +1,6 @@
-# Pipeline dependencies. Pinned to majors that were verified working; vnstock
-# in particular changes its public API between majors (the legacy Vnstock class
-# reaches EOL 2026-08-31).
+# Pipeline dependencies. Pinned to majors that were verified working.
+# vnstock is deliberately absent: it left PyPI in 2026-09 and the install step
+# failed every workflow until 2026-12. Vietcap services are called directly.
 duckdb>=1.1,<2
 requests>=2.31,<3
 pandas>=2.0,<3
-vnstock>=3.2,<4
