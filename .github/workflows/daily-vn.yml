@@ -79,6 +79,12 @@ jobs:
         if: steps.vietcap_board.outcome != 'success' && steps.vps_board.outcome != 'success'
         run: exit 1
 
+      # A weekend run once stamped Friday's board as a Sunday session. The
+      # collectors now stamp the board's own session date; this clears any
+      # weekend-dated row left in the cached warehouse and is a no-op after.
+      - name: Drop weekend-dated quotes
+        run: python -m pipeline.tools.drop_weekend_quotes
+
       # Fills any ticker whose price history is still thin. Skips those already
       # covered, so after the first full pass this is a no-op most days. Not
       # continue-on-error: if this starts failing the rolling windows quietly

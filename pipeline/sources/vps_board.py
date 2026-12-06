@@ -33,7 +33,7 @@ import argparse
 import json
 import logging
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from pipeline.core import warehouse as wh
@@ -240,7 +240,12 @@ def collect(symbols: list[str] | None = None, dry_run: bool = False,
             delay: float = DELAY) -> dict[str, Any]:
     run_id = uuid.uuid4().hex[:12]
     started = wh.utcnow()
+    # HOSE and HNX do not trade on weekends, and a weekend run gets Friday's
+    # board back: stamp it as Friday rather than as a fake flat session.
+    # Holidays are not covered here; the VCI board carries its own tradingDate.
     as_of = started.date()
+    while as_of.weekday() >= 5:
+        as_of -= timedelta(days=1)
     client = HttpClient(delay=delay, retries=2, timeout=25)
     targets = symbols or universe()
     if not targets:

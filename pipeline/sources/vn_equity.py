@@ -75,6 +75,14 @@ def _million_vnd_to_vnd(value: Any) -> float | None:
         return None
 
 
+def _session_date(value: Any) -> date | None:
+    """Parse the board's `tradingDate` ("2026-12-04"); None if absent or odd."""
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
 def _vci_client() -> HttpClient:
     return HttpClient(delay=1.0, headers=VCI_HEADERS)
 
@@ -170,7 +178,11 @@ def collect_board(
             }
             rows.append({
                 "symbol": symbol,
-                "as_of": today,
+                # The session the board describes, not the day we asked. A run
+                # on a weekend or holiday gets Friday's board back; stamped with
+                # the run date it became a fake session with every ticker flat
+                # (2026-12-06, a Sunday, showed 2 advancers and 0 decliners).
+                "as_of": _session_date(listing.get("tradingDate")) or today,
                 "fetched_at": fetched_at,
                 "exchange": pick(rec, "listing.exchange"),
                 "price": pick(rec, "match.match_price", "match.avg_match_price"),
