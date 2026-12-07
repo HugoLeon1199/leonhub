@@ -1,48 +1,123 @@
 name: VGS watch (hourly)
 
-# Refreshes data/watch/vgs.json for the VGS watch page (apps/vgs/) every hour
-# of the HOSE/HNX session, plus once after the close. It reads the price feeds
-# directly and never opens the warehouse, so it does not queue behind the
-# daily writers in the warehouse-writer group. Actions cron drifts 5-30 min;
-# the page shows the file's own timestamp rather than assuming the schedule.
+# Refreshes data/watch/vgs.json for the VGS watch page (apps/vgs/) at fixed
+# times of the HOSE/HNX day: SLOTS in pipeline/sources/watch.py, ICT, weekdays.
+#
+# GitHub's cron cannot keep those times on this repo. In Nov-Dec 2026 the daily
+# crons here started 4-12 hours late, the hourly gamma job ran 3-4 times a day,
+# and on Monday 7/12/2026 not one of this workflow's seven cron slots fired, so
+# the page still showed Friday's close that evening.
+#
+# So the job keeps its own clock. A run refreshes once, then sleeps until each
+# slot and refreshes again. Before the 6-hour job cap it starts the next run of
+# itself (a workflow_dispatch made with GITHUB_TOKEN does start a run). The
+# chain runs Monday morning to Friday's close and stops when the next slot is
+# more than 20 hours away. The cron lines only (re)start it: Sunday evening for
+# the week, and a few daily lines in case a chain broke. A cron run that finds
+# a chain already running exits at once (the gate job), so the lines can fire
+# as late as they like.
 on:
   schedule:
-    - cron: "30 2-7 * * 1-5"   # 09:30-14:30 ICT, weekdays
-    - cron: "5 8 * * 1-5"      # 15:05 ICT, after ATC
+    - cron: "47 11,15,19 * * 0"   # Sunday 18:47, 22:47, 02:47 ICT, ahead of Monday
+    - cron: "17 21 * * 0-4"       # 04:17 ICT each weekday, in case a chain broke
+    - cron: "37 1,4,7 * * 1-5"    # 08:37, 11:37, 14:37 ICT, same reason
   workflow_dispatch:
-
-concurrency:
-  group: watch-vgs
-  cancel-in-progress: false
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
-  watch:
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A hand dispatch or a handoff always runs. A cron run goes only when
+          # no other run of this workflow is in progress or waiting.
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          others=$(gh run list -R "$GITHUB_REPOSITORY" -w watch-vgs.yml -L 20 \
+                     --json databaseId,status \
+                     --jq "[.[] | select(.databaseId != ${{ github.run_id }}) \
+                            | select(.status == \"in_progress\" or .status == \"queued\" \
+                                     or .status == \"pending\" or .status == \"waiting\")] | length")
+          if [ "$others" -gt 0 ]; then
+            echo "A chain is already running ($others run): nothing to do."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  watch:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: watch-vgs
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: master
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Refresh VGS watch file
-        run: python -m pipeline.sources.watch --symbol VGS
-      - name: Commit
+      - name: Refresh at each slot, then hand over
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -u
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/watch/vgs.json
-          if git diff --staged --quiet; then
-            echo "No change."
-          else
-            git commit -m "data: VGS watch $(date -u +%Y-%m-%dT%H:%MZ)"
+          deadline=$(( $(date +%s) + 330 * 60 ))   # hand over before the 6-hour cap
+
+          refresh() {
+            if ! python -m pipeline.sources.watch --symbol VGS; then
+              echo "::warning::refresh failed at $(date -u +%H:%MZ); the chain goes on"
+              return
+            fi
+            # Only the timestamp moved (night, lunch, holiday): keep the old file,
+            # so the page's "updated" time stays the time the numbers last moved.
+            if git show HEAD:data/watch/vgs.json | python3 -c '
+          import json, sys
+          old = json.load(sys.stdin)
+          new = json.load(open("data/watch/vgs.json", encoding="utf-8"))
+          old.pop("updated_at", None); new.pop("updated_at", None)
+          sys.exit(0 if old == new else 1)'; then
+              git checkout -- data/watch/vgs.json; echo "No change."; return
+            fi
+            git add data/watch/vgs.json
+            git commit -q -m "data: VGS watch $(date -u +%Y-%m-%dT%H:%MZ)"
             for attempt in 1 2 3; do
-              git push && break
-              echo "push rejected (attempt $attempt); rebasing onto origin"
-              git pull --rebase --autostash origin "$(git rev-parse --abbrev-ref HEAD)" || exit 1
+              git pull -q --rebase --autostash origin master && git push -q origin HEAD:master && return
+              echo "push failed (attempt $attempt)"; sleep 15
             done
-          fi
+            echo "::warning::push failed three times; the next slot retries"
+          }
+
+          refresh   # every start refreshes once, so even a late cron is useful
+          while :; do
+            wait=$(python -m pipeline.sources.watch --seconds-to-next)
+            if [ "$wait" -gt $(( 20 * 3600 )) ]; then
+              echo "Next slot in $(( wait / 3600 )) h: the chain stops here; Sunday's cron restarts it."
+              break
+            fi
+            if [ $(( $(date +%s) + wait )) -gt "$deadline" ]; then
+              echo "Next slot is past this job's cap: starting the next run."
+              gh workflow run watch-vgs.yml -R "$GITHUB_REPOSITORY" --ref master
+              break
+            fi
+            echo "Sleeping $(( wait / 60 )) min to the next slot."
+            sleep "$wait"
+            refresh
+          done

@@ -19,6 +19,7 @@ warmed up, but only the last 260 are published.
 
     python -m pipeline.sources.watch --symbol VGS
     python -m pipeline.sources.watch --symbol VGS --dry-run
+    python -m pipeline.sources.watch --seconds-to-next   # for the job's own clock
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ import argparse
 import json
 import logging
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time as dtime, timedelta, timezone
 from typing import Any
 
 from pipeline.core.http import HttpClient
@@ -45,6 +46,11 @@ PROFILE_STEP = 500        # VND per price bucket
 # HOSE/HNX continuous sessions in ICT. ATC ends 14:45; the board is final a
 # few minutes later, so "closed" starts at 14:50.
 SESSIONS = ((9 * 60, 11 * 60 + 30), (13 * 60, 14 * 60 + 50))
+
+# When the watch job refreshes, ICT, weekdays. The job keeps this clock itself
+# (sleeping between slots) because GitHub's cron on this repo starts hours late
+# and drops most slots; see .github/workflows/watch-vgs.yml.
+SLOTS = (dtime(9, 30), dtime(10, 30), dtime(11, 35), dtime(13, 30), dtime(14, 30), dtime(15, 5))
 
 
 def _parse(block: Any, scale: float) -> list[dict[str, Any]]:
@@ -145,6 +151,20 @@ def session_state(now: datetime) -> str:
     return "closed"
 
 
+def next_slot(now: datetime) -> datetime:
+    """The first refresh slot strictly after `now` (weekdays only)."""
+    now = now.astimezone(ICT)
+    for days in range(8):
+        day = (now + timedelta(days=days)).date()
+        if day.weekday() >= 5:
+            continue
+        for slot in SLOTS:
+            at = datetime.combine(day, slot, tzinfo=ICT)
+            if at > now:
+                return at
+    raise AssertionError("no weekday in eight days")
+
+
 def volume_profile(bars: list[dict[str, Any]]) -> list[list[float]]:
     """Volume traded per 500-VND bucket of the typical price, last 250 sessions."""
     buckets: dict[int, float] = {}
@@ -209,7 +229,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Write data/watch/<symbol>.json")
     parser.add_argument("--symbol", default="VGS")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--seconds-to-next", action="store_true",
+                        help="print whole seconds until the next refresh slot and exit")
     args = parser.parse_args()
+    if args.seconds_to_next:
+        now = datetime.now(timezone.utc)
+        print(int((next_slot(now) - now).total_seconds()) + 1)
+        return
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     payload = build(args.symbol.upper())
     if args.dry_run:
