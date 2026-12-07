@@ -1,14 +1,14 @@
 {
  "s": "VGS",
  "date": "2026-12-07",
- "session": "2026-12-04",
+ "session": "2026-12-07",
  "by": "",
  "core": "GOM DẦN",
  "trade": "CHỜ",
  "text": [
-  "Dữ liệu mới nhất vẫn là phiên 4/12: đóng cửa 19.500, tăng 2,09%, khối lượng 457.900, cao hơn trung bình 20 phiên 17%; chưa có tin mới về VGS.",
-  "Giá nằm đúng mép trên vùng gom 17.800–19.500, ai chưa có thì rải lệnh, không mua đuổi; phần lướt chưa có điểm vào, chờ giá lùi về 18.300–18.900."
+  "Phiên 7/12: mở 19.500, có lúc xuống 19.000, đóng 19.300, giảm 1,03%. Khối lượng 207.800, chỉ bằng 53% trung bình 20 phiên: giá lùi vì ít người mua, chưa thấy ai bán mạnh. Giá vẫn trên đường trung bình 20 và 50 phiên, dưới đường 200 phiên (20.026).",
+  "Phần gom: 19.300 nằm trong vùng 17.800–19.500, P/E 4,29; ai chưa có thì rải lệnh, không mua đuổi. Phần lướt vẫn chờ: giá chưa lùi về 18.300–18.900, cũng chưa đóng trên 20.100 với khối lượng gấp rưỡi trung bình."
  ],
  "news": [],
- "checked": "Số lấy từ data/watch/vgs.json và vgs_plan.json, phiên 4/12/2026; tin lấy từ vgs_news.json."
+ "checked": "Số lấy từ data/watch/vgs.json và vgs_plan.json, phiên 7/12/2026; tin lấy từ vgs_news.json."
 }
