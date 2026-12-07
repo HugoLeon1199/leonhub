@@ -79,7 +79,8 @@ jobs:
           set -u
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          deadline=$(( $(date +%s) + 330 * 60 ))   # hand over before the 6-hour cap
+          started=$(date +%s)
+          deadline=$(( started + 330 * 60 ))   # hand over before the 6-hour cap
 
           refresh() {
             if ! python -m pipeline.sources.watch --symbol VGS; then
@@ -112,8 +113,15 @@ jobs:
               echo "Next slot in $(( wait / 3600 )) h: the chain stops here; Sunday's cron restarts it."
               break
             fi
-            if [ $(( $(date +%s) + wait )) -gt "$deadline" ]; then
-              echo "Next slot is past this job's cap: starting the next run."
+            left=$(( deadline - $(date +%s) ))
+            if [ "$wait" -gt "$left" ]; then
+              # Sleep out this job first: handing over at once would start a
+              # new run every half minute (it did, 7/12/2026).
+              echo "Next slot is past this job's cap: sleeping $(( left / 60 )) min, then the next run."
+              if [ "$left" -gt 0 ]; then sleep "$left"; fi
+              if [ $(( $(date +%s) - started )) -lt 3600 ]; then
+                echo "::error::refusing to hand over after less than an hour"; exit 1
+              fi
               gh workflow run watch-vgs.yml -R "$GITHUB_REPOSITORY" --ref master
               break
             fi
