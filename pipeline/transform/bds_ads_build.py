@@ -14,6 +14,12 @@ Chotot (today: Homedy). What is published, and what deliberately is not:
   buyer starts asking questions, not a verdict -- the legal field and the
   posting date usually explain most of the gap.
 
+- **The owner's buying rule as data**: `urban` lists the inner-city districts
+  (Hà Nội's 12 quận, Hà Tĩnh city), and each land or house ad carries `rd`,
+  the road access its title claims (1 street front, 2 car lane, 3 alley). The
+  page's default view is city land on a street or a car lane: plots deep in
+  village lanes keep little value whatever their price.
+
 An ad is current while it was seen within CURRENT_DAYS of the newest pass, so
 one failed or partial night does not empty the view.
 """
@@ -21,10 +27,12 @@ one failed or partial night does not empty the view.
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import logging
 import re
 import statistics
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -51,13 +59,57 @@ PM_MIN, PM_MAX = 0.1, 2000.0
 RATIO_MIN, RATIO_MAX = 0.25, 4.0
 
 KIND_LABEL = {"dat": "Đất", "nha": "Nhà + đất", "can-ho": "Căn hộ", "khac": "Khác"}
-# Only "Quận"/"Huyện" are dropped: the site writes "Huyện Đức Thọ" and "Đức Thọ"
-# for the same place. Towns and cities keep a short marker, because a town and a
-# district can share a name (Thị xã Kỳ Anh and Huyện Kỳ Anh are different
-# places) and "Thành phố Hà Tĩnh" stripped bare would read as the province.
-_UNIT_PREFIX = re.compile(r"^(?:quận|huyện)\s+", re.I)
-_TOWN_PREFIX = ((re.compile(r"^thành phố\s+|^tp\.?\s+", re.I), "TP "),
-                (re.compile(r"^thị xã\s+|^tx\.?\s+", re.I), "TX "))
+
+# Pre-2025 units: the 2025 reform removed the district level, but sellers and
+# the site still write addresses the old way. "TP "/"TX " mark a city or town,
+# because a town and a district can share a name (Thị xã Kỳ Anh and Huyện Kỳ
+# Anh are different places) and "Thành phố Hà Tĩnh" bare would read as the
+# province.
+DISTRICTS = {
+    "ha-noi": ("Ba Đình", "Hoàn Kiếm", "Tây Hồ", "Long Biên", "Cầu Giấy", "Đống Đa", "Hai Bà Trưng",
+               "Hoàng Mai", "Thanh Xuân", "Bắc Từ Liêm", "Nam Từ Liêm", "Hà Đông",
+               "TX Sơn Tây", "Ba Vì", "Chương Mỹ", "Đan Phượng", "Đông Anh", "Gia Lâm", "Hoài Đức",
+               "Mê Linh", "Mỹ Đức", "Phú Xuyên", "Phúc Thọ", "Quốc Oai", "Sóc Sơn", "Thạch Thất",
+               "Thanh Oai", "Thanh Trì", "Thường Tín", "Ứng Hòa"),
+    "ha-tinh": ("TP Hà Tĩnh", "TX Hồng Lĩnh", "TX Kỳ Anh", "Cẩm Xuyên", "Can Lộc", "Đức Thọ",
+                "Hương Khê", "Hương Sơn", "Kỳ Anh", "Lộc Hà", "Nghi Xuân", "Thạch Hà", "Vũ Quang"),
+}
+# The owner's rule: city land only. Hà Nội's 12 inner quận, Hà Tĩnh city.
+URBAN = {"ha-noi": DISTRICTS["ha-noi"][:12], "ha-tinh": ("TP Hà Tĩnh",)}
+# Typos seen in real addresses.
+_ALIAS = {"ha-noi": {"ba trung": "Hai Bà Trưng"}}
+
+# "Huyện Huyện Thạch Hà" and "Q. Hoàng Mai" both occur, so prefixes repeat.
+_UNIT = re.compile(r"^(?:(quận|huyện|thành phố|thị xã|phường|xã|thị trấn)\s+|(q|h|tp|tx|p|x)\.\s*|(tp|tx)\s+)",
+                   re.I)
+_STREET = re.compile(r"^(?:đường|phố|ngõ|ngách|hẻm|kiệt|số|tỉnh lộ|quốc lộ|dự án|khu|tòa|toà)\b", re.I)
+
+
+def _nfc(s: str | None) -> str:
+    # Some ads come in decomposed Unicode: "Quận Nam Từ Liêm" was three keys.
+    return unicodedata.normalize("NFC", s or "").strip()
+
+
+def _fold(s: str) -> str:
+    """Lowercase without tone marks: "Ứng Hòa" and "Ứng Hoà" are one place."""
+    s = unicodedata.normalize("NFD", s.replace("Đ", "D").replace("đ", "d"))
+    return " ".join("".join(c for c in s if unicodedata.category(c) != "Mn").lower().split())
+
+
+_KNOWN = {slug: {_fold(n): n for n in names} for slug, names in DISTRICTS.items()}
+
+
+def _strip_units(name: str) -> tuple[str, str]:
+    """('TP '|'TX '|'', bare name) with every leading unit word removed."""
+    town = ""
+    while m := _UNIT.match(name):
+        word = (m.group(1) or m.group(2) or m.group(3)).lower()
+        if word in ("thành phố", "tp"):
+            town = "TP "
+        elif word in ("thị xã", "tx"):
+            town = "TX "
+        name = name[m.end():]
+    return town, name.strip()
 
 SQL = """
 WITH latest AS (
@@ -73,7 +125,7 @@ detail AS (
         FROM re_ad_detail
     ) WHERE rn = 1
 )
-SELECT l.source, l.ad_id, l.list_slug, l.url, l.category, l.kind, l.district, l.ward,
+SELECT l.source, l.ad_id, l.list_slug, l.url, l.category, l.kind, l.district, l.ward, l.address, l.title,
        l.price, l.price_string, l.size_m2, l.image_date, l.page, l.pos, l.fetched_at,
        d.posted_at, d.expires_at, d.legal, d.poster_ads
 FROM latest l
@@ -84,15 +136,88 @@ ORDER BY l.list_slug, l.fetched_at DESC, l.page, l.pos
 """
 
 
-def district_key(name: str | None) -> str | None:
-    """'Huyện Đức Thọ' and 'Đức Thọ' are the same district on the same site."""
-    if not name:
+def district_key(name: str | None, slug: str) -> str | None:
+    """The district's canonical name, or None when `name` is not one.
+
+    'Huyện Đức Thọ', 'huyện Đức Thọ' and 'Đức Thọ' are the same district.
+    """
+    name = _nfc(name)
+    if not name or _STREET.match(name):
         return None
-    name = name.strip()
-    for pattern, short in _TOWN_PREFIX:
-        if pattern.match(name):
-            return short + pattern.sub("", name)
-    return _UNIT_PREFIX.sub("", name) or None
+    town, bare = _strip_units(name)
+    f = _fold(town + bare)
+    return _KNOWN[slug].get(f) or _ALIAS.get(slug, {}).get(f)
+
+
+def _ward_key(part: str) -> str:
+    return _fold(_strip_units(_nfc(part))[1])
+
+
+def resolve_district(r: dict[str, Any], ward_map: dict[tuple, str]) -> str | None:
+    """District from the parsed field, else from anywhere in the address.
+
+    The collector takes the second-to-last address part, which is a street
+    when an ad gives only "Đường Ngọc Thụy, Ngọc Thụy". Then: a part that is a
+    district, a district named inside a part ("Trung tâm Đống Đa"), and last a
+    ward seen elsewhere under one district only.
+    """
+    slug = r["list_slug"]
+    if dk := district_key(r["district"], slug):
+        return dk
+    parts = [_nfc(p) for p in (r.get("address") or "").split(",") if p.strip()]
+    for p in reversed(parts):
+        if dk := district_key(p, slug):
+            return dk
+    for p in reversed(parts):
+        if _STREET.match(p):
+            continue      # "Đường Hai Bà Trưng" is in Hoàn Kiếm
+        f = f" {_fold(p)} "
+        hits = {n for k, n in _KNOWN[slug].items() if f" {k} " in f}
+        if len(hits) == 1:
+            return hits.pop()
+    for p in parts:
+        if dk := ward_map.get((slug, _ward_key(p))):
+            return dk
+    return None
+
+
+def ward_districts(rows: list[dict[str, Any]]) -> dict[tuple, str]:
+    """(province, ward) -> district, where at least 3 ads and 80% agree."""
+    seen: dict[tuple, collections.Counter] = {}
+    for r in rows:
+        dk = district_key(r["district"], r["list_slug"])
+        if dk and r["ward"]:
+            seen.setdefault((r["list_slug"], _ward_key(r["ward"])), collections.Counter())[dk] += 1
+    out = {}
+    for key, c in seen.items():
+        (dk, n), total = c.most_common(1)[0], sum(c.values())
+        if n >= 3 and n / total >= 0.8:
+            out[key] = dk
+    return out
+
+
+# Road access as the title claims it. Sellers lead with a street front or car
+# access when they have it, so silence usually means an alley. "Cách ô tô 10m"
+# and "gần mặt phố" say the opposite of what they contain: drop them first.
+_NEAR = re.compile(r"\b(?:cách|gần|sát|ra|sau)\s+(?:\S+\s+)?(?:mặt\s+)?(?:phố|đường|ô\s?tô|oto|xe hơi)\S*")
+_FRONT = re.compile(r"\bmặt\s+(?:phố|đường)\b|\bmặt\s+tiền\s+(?:phố|đường)\b|\bmp\b")
+# "đường 17.5m": the plot faces a road that wide. 6 m and up is a street.
+_WIDE = re.compile(r"\bđường\s+(?:rộng\s+)?(\d+(?:[.,]\d+)?)\s?m\b")
+# Planned-estate house types: built along the estate's own car roads.
+_CAR = re.compile(r"\bô\s?tô\b|\boto\b|\bxe hơi\b|\bliền\s+kề\b|\bbiệt\s+thự\b|\bshophouse\b")
+_LANE = re.compile(r"\bngõ\b|\bngách\b|\bhẻm\b|\bkiệt\b|\bba gác\b|\bxe máy\b")
+ROADS = {1: "Mặt phố / mặt đường", 2: "Ô tô vào", 3: "Ngõ"}
+
+
+def road_access(title: str | None) -> int | None:
+    text = _NEAR.sub(" ", _nfc(title).lower())
+    if _FRONT.search(text) or any(float(w.replace(",", ".")) >= 6 for w in _WIDE.findall(text)):
+        return 1
+    if _CAR.search(text):
+        return 2
+    if _LANE.search(text):
+        return 3
+    return None
 
 
 def clipped_median(values: list[float]) -> float | None:
@@ -132,8 +257,10 @@ def build(dry_run: bool = False) -> dict[str, Any]:
         return {"skipped": "re_ad empty"}
 
     today = datetime.now(timezone(timedelta(hours=7))).date()
+    ward_map = ward_districts(rows)
     for r in rows:
-        r["dk"] = district_key(r["district"])
+        r["dk"] = resolve_district(r, ward_map)
+        r["rd"] = road_access(r["title"]) if r["kind"] in ("dat", "nha") else None
         pm = None
         if r["price"] and r["size_m2"]:
             pm = r["price"] / r["size_m2"] / 1e6
@@ -166,7 +293,8 @@ def build(dry_run: bool = False) -> dict[str, Any]:
             "k": r["kind"],
             "c": r["category"],
             "d": r["dk"],
-            "w": r["ward"],
+            "w": _nfc(r["ward"]) or None,
+            "rd": r["rd"],
             "p": round(r["price"] / 1e6, 1) if r["price"] else None,     # million VND
             "ps": None if r["price"] else r["price_string"],               # "Thỏa thuận", ranges
             "a": round(r["size_m2"], 1) if r["size_m2"] else None,
@@ -212,6 +340,8 @@ def build(dry_run: bool = False) -> dict[str, Any]:
         "provinces": provinces,
         "items": items,
         "kinds": KIND_LABEL,
+        "urban": {slug: list(URBAN[slug]) for slug in FOCUS},
+        "roads": ROADS,
         "min_samples": MIN_SAMPLES,
         "source": {
             "name": "Homedy",
@@ -222,7 +352,13 @@ def build(dry_run: bool = False) -> dict[str, Any]:
     }
     if not dry_run:
         write_json(OUT, payload)
+    urban = [it for it in items if it.get("d") in URBAN[it["pv"]]]
     return {"items": len(items),
+            "no_district": sum(1 for it in items if not it.get("d")),
+            "urban": len(urban),
+            "owner_rule": sum(1 for it in urban
+                              if it.get("k") == "can-ho" or (it.get("k") in ("dat", "nha") and it.get("rd") in (1, 2))),
+            "roads": dict(collections.Counter(it.get("rd") for it in items if it.get("k") in ("dat", "nha"))),
             "by_province": {p["s"]: {"n": p["n"], "priced": p["priced"], "detail": p["detail"],
                                      "expired": p["expired"]} for p in provinces},
             "with_ratio": sum(1 for it in items if it.get("r") is not None),

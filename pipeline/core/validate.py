@@ -768,8 +768,13 @@ def validate_bds_ads(payload: dict[str, Any], previous: dict[str, Any] | None) -
     if not _re.match(r"https://homedy\.com/\S*\{i\}$", link):
         rep.error(f"ads.json has no usable link template ({link!r})")
     phone = _re.compile(r"\d{9,}")
-    leaked, bad_kind, mismatch, no_link = [], [], [], []
+    urban = payload.get("urban")
+    if not isinstance(urban, dict) or not all(isinstance(v, list) and v for v in urban.values()):
+        rep.error("ads.json has no inner-city district list (urban)")
+    leaked, bad_kind, mismatch, no_link, bad_road = [], [], [], [], []
     for it in items:
+        if it.get("rd") is not None and it.get("rd") not in (1, 2, 3):
+            bad_road.append(it.get("i"))
         text = " ".join(str(it.get(k) or "") for k in ("ps", "lg", "d", "w", "c"))
         if phone.search(text.replace(" ", "").replace(".", "")) or "title" in it or "body" in it:
             leaked.append(it.get("i"))
@@ -790,6 +795,8 @@ def validate_bds_ads(payload: dict[str, Any], previous: dict[str, Any] | None) -
         rep.error(f"{len(mismatch)} ads disagree on price, area and price/m2 (first id: {mismatch[0]})")
     if no_link:
         rep.error(f"{len(no_link)} ads have no usable source id (first id: {no_link[0]})")
+    if bad_road:
+        rep.error(f"{len(bad_road)} ads have an unknown road-access code (first id: {bad_road[0]})")
     if previous and isinstance(previous.get("items"), list) and previous["items"]:
         # Looser than MAX_ROW_DROP: the listing is a moving window of the newest
         # ~3,600 ads, and a day's turnover is real. A fall this size is not.

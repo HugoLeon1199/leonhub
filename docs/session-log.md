@@ -20,6 +20,14 @@ daily-bds.yml, and published by `pipeline/local/auctions.ps1` from a detached
 worktree (`D:\CODE\WEB\leonhub_local`). The on-demand backfill workflow
 added earlier the same day was removed; it could not work.
 
+**The owner's rule as the default view.** "Vị trí" filter, default "Nội
+thành + ô tô vào": Hà Nội's 12 quận and TP Hà Tĩnh only (`urban` in the
+payload); land and houses need `rd` 1/2 (street front or car lane, read from
+the title; only the code is published). Districts are now resolved against a
+fixed pre-2025 list: NFC first (decomposed Unicode had split Nam Từ Liêm into
+three keys), repeated prefixes, and a fallback through the address and a
+ward→district map. Hà Nội: 1,893 of 3,593 ads pass; Hà Tĩnh: 0.
+
 ## 2026-12-11 — real estate: the auction portal, and a source catalogue
 
 **Why.** Hà Tĩnh had 0 publishable cells: ~7 Chotot ads, 16 on Homedy, ~1 on

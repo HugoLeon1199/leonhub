@@ -15,7 +15,7 @@
 .trend-controls{padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}.trend-controls select{max-width:250px}.field,select,input{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;min-width:0}select:focus,input:focus{outline:2px solid var(--accent);outline-offset:-1px}.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:20px;padding:3px 8px;font-size:11px;display:flex;gap:6px;align-items:center}.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}.chip button{border:0;background:none;color:var(--muted);padding:0;cursor:pointer}.chart-wrap{height:325px;position:relative;padding:10px}#trend{width:100%;height:100%;display:block}.empty-chart{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);pointer-events:none;padding:30px}.empty-chart b{color:var(--text);font-size:15px}.method{padding:8px 12px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted)}
 .filters{padding:11px 13px;display:grid;grid-template-columns:1.5fr repeat(7,minmax(90px,1fr));gap:8px;align-items:end}.filter label{display:block;color:var(--muted);font-size:10px;margin:0 0 3px}.filter input,.filter select{width:100%}.table-wrap{overflow:auto;max-height:650px;border-top:1px solid var(--line)}table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}th,td{padding:7px 9px;white-space:nowrap;border-bottom:1px solid var(--line)}th{position:sticky;top:0;z-index:2;background:var(--panel);color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;text-align:right;cursor:pointer}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){text-align:left}td{text-align:right;font-variant-numeric:tabular-nums}tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel2)}.district{font-weight:650}.dim{color:var(--muted)}.badge{display:inline-block;border-radius:20px;padding:2px 7px;font-size:10.5px}.cheap{color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent)}.fair{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}.rich{color:var(--down);background:color-mix(in srgb,var(--down) 13%,transparent)}.spread{display:inline-flex;gap:5px;align-items:center}.spread-bar{width:42px;height:5px;border-radius:4px;background:var(--line);overflow:hidden}.spread-bar i{display:block;height:100%;background:var(--accent)}.table-foot{padding:8px 12px;color:var(--muted);font-size:11px;display:flex;gap:12px;flex-wrap:wrap}.drawer{position:fixed;z-index:40;right:0;top:0;bottom:0;width:min(430px,95vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(105%);transition:transform .2s;overflow:auto}.drawer.open{transform:none}.drawer-head{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:13px;display:flex;align-items:center;gap:10px;z-index:2}.drawer-head h2{font-size:16px;margin:0}.drawer-body{padding:14px}.close{margin-left:auto}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.detail{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.detail small{display:block;color:var(--muted);font-size:10px}.detail b{font-size:15px}.explain{margin-top:12px;padding:11px;border-left:3px solid var(--accent);background:var(--panel2);font-size:12px}.source{margin-top:13px;color:var(--muted);font-size:11px}.source a{color:var(--accent)}
 #aucTable td:nth-child(5){white-space:normal;min-width:260px;max-width:440px;text-align:left}#aucTable th:nth-child(5),#aucTable th:nth-child(9),#aucTable td:nth-child(9),#aucTable th:nth-child(10),#aucTable td:nth-child(10){text-align:left}#aucTable td:nth-child(9){white-space:normal;max-width:220px}#aucTable tbody tr{cursor:default}#aucTable a{color:var(--accent)}.auc-filters{grid-template-columns:1.5fr repeat(6,minmax(90px,1fr))}
-#adTable td:nth-child(3),#adTable td:nth-child(4),#adTable th:nth-child(3),#adTable th:nth-child(4),#adTable td:nth-child(9),#adTable th:nth-child(9),#adTable td:nth-child(11),#adTable th:nth-child(11){text-align:left}#adTable td:nth-child(4),#adTable td:nth-child(9){white-space:normal;max-width:200px}#adTable tbody tr{cursor:default}#adTable a{color:var(--accent)}#adTable .cheap{color:var(--up);font-weight:600}#adTable .dear{color:var(--down)}#adTable .exp{color:var(--muted);font-size:.85em}.ad-filters{grid-template-columns:1.4fr repeat(8,minmax(84px,1fr))}
+#adTable td:nth-child(3),#adTable td:nth-child(4),#adTable th:nth-child(3),#adTable th:nth-child(4),#adTable td:nth-child(9),#adTable th:nth-child(9),#adTable td:nth-child(11),#adTable th:nth-child(11){text-align:left}#adTable td:nth-child(4),#adTable td:nth-child(9){white-space:normal;max-width:200px}#adTable tbody tr{cursor:default}#adTable a{color:var(--accent)}#adTable .cheap{color:var(--up);font-weight:600}#adTable .dear{color:var(--down)}#adTable .exp{color:var(--muted);font-size:.85em}.ad-filters{grid-template-columns:1.4fr repeat(9,minmax(84px,1fr))}
 @media(max-width:1050px){.kpis{grid-template-columns:repeat(3,1fr)}.hero{grid-template-columns:1fr}.filters{grid-template-columns:repeat(4,1fr)}}@media(max-width:680px){.top{align-items:flex-start;flex-wrap:wrap}.top .spacer{display:none}.top .seg{width:100%;overflow:auto}.kpis{grid-template-columns:1fr 1fr}.map-layout{grid-template-columns:1fr}.profile{border:0;border-top:1px solid var(--line)}#map{height:430px}.filters{grid-template-columns:1fr 1fr}.hero{display:block}.hero>.card{margin-bottom:14px}.card-head{align-items:flex-start}.hide-mobile{display:none}}
 .method{margin:10px 12px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .method summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;color:var(--text);list-style:none}
@@ -146,6 +146,7 @@
     <div class="filters ad-filters">
       <div class="filter"><label>Tìm phường, xã</label><input id="adQ" type="search" placeholder="Ví dụ: Thạch Linh, Mỹ Đình…"></div>
       <div class="filter"><label>Tỉnh</label><select id="adProv"></select></div>
+      <div class="filter"><label>Vị trí</label><select id="adLoc" title="Nội thành: 12 quận Hà Nội, TP Hà Tĩnh. Đất và nhà: tiêu đề tin ghi mặt phố, mặt đường hoặc ô tô vào."><option value="rule">Nội thành + ô tô vào</option><option value="urban">Chỉ nội thành</option><option value="">Tất cả</option></select></div>
       <div class="filter"><label>Quận / Huyện</label><select id="adDist"><option value="">Tất cả</option></select></div>
       <div class="filter"><label>Loại</label><select id="adKind"><option value="">Tất cả</option></select></div>
       <div class="filter"><label>Pháp lý</label><select id="adLegal"><option value="">Tất cả</option><option value="so">Có sổ</option><option value="other">Chưa rõ / khác</option></select></div>
@@ -155,7 +156,7 @@
       <div class="filter"><label>Xếp theo</label><select id="adSort"><option value="new">Mới đăng</option><option value="cheap">Rẻ so với giữa khu</option><option value="pm">Giá/m² thấp</option><option value="p">Giá thấp</option></select></div>
     </div>
     <div class="table-wrap"><table id="adTable"><thead><tr><th>Ngày đăng</th><th>Loại</th><th>Quận / Huyện</th><th>Phường / Xã</th><th>Diện tích m²</th><th>Giá</th><th>Giá tr/m²</th><th>So với giữa khu</th><th>Pháp lý</th><th>Tin của người đăng</th><th>Tin</th></tr></thead><tbody id="adBody"></tbody></table></div>
-    <div class="table-foot"><span id="adCov"></span><span>Nguồn: <b>Homedy</b>. Chỉ lấy dữ kiện; nội dung, ảnh và liên hệ xem tại tin gốc.</span><span><b>Giá rao</b>, không phải giá giao dịch. <b>So với giữa khu</b>: giá/m² của tin so với trung vị cùng loại trong quận/huyện, chỉ khi có từ 20 tin có giá — rẻ bất thường thì hỏi kỹ pháp lý và lý do bán.</span><span>Người đăng có nhiều tin thường là môi giới.</span></div>
+    <div class="table-foot"><span id="adCov"></span><span>Nguồn: <b>Homedy</b>. Chỉ lấy dữ kiện; nội dung, ảnh và liên hệ xem tại tin gốc.</span><span><b>Giá rao</b>, không phải giá giao dịch. <b>So với giữa khu</b>: giá/m² của tin so với trung vị cùng loại trong quận/huyện, chỉ khi có từ 20 tin có giá — rẻ bất thường thì hỏi kỹ pháp lý và lý do bán.</span><span>Người đăng có nhiều tin thường là môi giới.</span><span><b>Vị trí</b> mặc định theo quy tắc mua: chỉ nội thành (12 quận Hà Nội, TP Hà Tĩnh), đất và nhà phải ở mặt phố, mặt đường hoặc ô tô vào được — đọc từ tiêu đề tin, là lời người rao, phải xem tận nơi.</span></div>
   </section>
   <section class="card" id="auctionCard">
     <div class="card-head"><h2>🔨 Đấu giá nhà đất — cổng quốc gia</h2><span class="sub" id="aucSub">Đang tải…</span><span class="spacer"></span><button class="btn" id="aucCsv">Tải CSV</button></div>
@@ -688,11 +689,16 @@ $("drawerClose").onclick=()=>$("drawer").classList.remove("open");addEventListen
   let A=null;
   const link=r=>String((A.source&&A.source.link)||"").replace("{i}",r.i);
   const today=()=>new Date().toISOString().slice(0,10);
+  const ROAD={1:"mặt phố",2:"ô tô vào",3:"ngõ"};
+  /* The owner's buying rule: city land only, on a street or a car lane.
+     Apartments pass on the district alone. */
+  const urban=r=>((A.urban||{})[r.pv]||[]).includes(r.d);
+  const placeOk=(r,loc)=>!loc||(urban(r)&&(loc==="urban"||r.k==="can-ho"||((r.k==="dat"||r.k==="nha")&&(r.rd===1||r.rd===2))));
   function rows(){
     if(!A)return[];
-    const pv=el("adProv").value,d=el("adDist").value,k=el("adKind").value,lg=el("adLegal").value,live=el("adLive").value,q=fold(el("adQ").value);
+    const pv=el("adProv").value,d=el("adDist").value,k=el("adKind").value,lg=el("adLegal").value,live=el("adLive").value,q=fold(el("adQ").value),loc=el("adLoc").value;
     const lo=parseFloat(el("adMin").value),hi=parseFloat(el("adMax").value),t=today(),srt=el("adSort").value;
-    const list=A.items.filter(r=>(!pv||r.pv===pv)&&(!d||r.d===d)&&(!k||r.k===k)
+    const list=A.items.filter(r=>(!pv||r.pv===pv)&&placeOk(r,loc)&&(!d||r.d===d)&&(!k||r.k===k)
       &&(!lg||(lg==="so"?hasSo(r.lg):!hasSo(r.lg)))
       &&(!live||!r.ex||r.ex>=t)
       &&(!q||fold(`${r.w} ${r.d}`).includes(q))
@@ -709,27 +715,30 @@ $("drawerClose").onclick=()=>$("drawer").classList.remove("open");addEventListen
   }
   function render(){
     const list=rows(),shown=list.slice(0,400),t=today();
-    box.innerHTML=shown.length?shown.map(r=>`<tr><td>${r.pub?day(r.pub):r.img?`<span class="exp" title="Chưa đọc trang tin; ngày ảnh đầu tiên">≥ ${day(r.img)}</span>`:"—"}${r.ex&&r.ex<t?`<br><span class="exp">hết hạn ${day(r.ex)}</span>`:""}</td><td>${E(A.kinds[r.k]||r.c||"—")}</td><td>${E(r.d||"—")}</td><td>${E(r.w||"—")}</td><td>${N(r.a,1)}</td><td>${r.p!=null?money(r.p):E(r.ps||"—")}</td><td>${N(r.pm,2)}</td><td>${ratio(r)}</td><td>${E(r.lg||"—")}</td><td>${r.br!=null?N(r.br,0):"—"}</td><td><a href="${E(link(r))}" target="_blank" rel="noopener">Xem ↗</a></td></tr>`).join("")
-      :`<tr><td colspan="11" class="dim" style="text-align:left">Không có tin nào khớp bộ lọc.</td></tr>`;
+    box.innerHTML=shown.length?shown.map(r=>`<tr><td>${r.pub?day(r.pub):r.img?`<span class="exp" title="Chưa đọc trang tin; ngày ảnh đầu tiên">≥ ${day(r.img)}</span>`:"—"}${r.ex&&r.ex<t?`<br><span class="exp">hết hạn ${day(r.ex)}</span>`:""}</td><td>${E(A.kinds[r.k]||r.c||"—")}${r.rd?`<br><span class="exp">${ROAD[r.rd]}</span>`:""}</td><td>${E(r.d||"—")}</td><td>${E(r.w||"—")}</td><td>${N(r.a,1)}</td><td>${r.p!=null?money(r.p):E(r.ps||"—")}</td><td>${N(r.pm,2)}</td><td>${ratio(r)}</td><td>${E(r.lg||"—")}</td><td>${r.br!=null?N(r.br,0):"—"}</td><td><a href="${E(link(r))}" target="_blank" rel="noopener">Xem ↗</a></td></tr>`).join("")
+      :`<tr><td colspan="11" class="dim" style="text-align:left">Không có tin nào khớp bộ lọc.${el("adLoc").value?" Chọn Vị trí = Tất cả để xem cả tin ngoài quy tắc nội thành.":""}</td></tr>`;
     el("adSub").textContent=`${list.length.toLocaleString("vi-VN")} tin${list.length>shown.length?` · hiện ${shown.length} đầu tiên`:""}`;
     const pv=(A.provinces||[]).find(p=>p.s===el("adProv").value);
     el("adCov").textContent=pv?`${pv.name}: ${pv.n.toLocaleString("vi-VN")} tin đang rao, ${pv.priced.toLocaleString("vi-VN")} có giá, ${pv.detail.toLocaleString("vi-VN")} đã đọc trang tin (ngày đăng, pháp lý) · cập nhật ${A.updated_at?new Date(A.updated_at).toLocaleDateString("vi-VN"):"—"}`:"";
   }
   function districts(){
-    const pv=el("adProv").value,cur=el("adDist").value,counts={};
-    A.items.forEach(r=>{if((!pv||r.pv===pv)&&r.d)counts[r.d]=(counts[r.d]||0)+1});
+    const pv=el("adProv").value,cur=el("adDist").value,loc=el("adLoc").value,counts={};
+    A.items.forEach(r=>{if((!pv||r.pv===pv)&&r.d&&placeOk(r,loc))counts[r.d]=(counts[r.d]||0)+1});
     el("adDist").innerHTML=`<option value="">Tất cả</option>`+Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([d,n])=>`<option value="${E(d)}">${E(d)} (${n})</option>`).join("");
     if(counts[cur])el("adDist").value=cur;
   }
   fetch("../../data/bds/ads.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{
     A=d;
     el("adProv").innerHTML=(d.provinces||[]).map(p=>`<option value="${E(p.s)}">${E(p.name)} (${p.n})</option>`).join("")+`<option value="">Cả hai tỉnh</option>`;
+    /* Open on the province with the most ads that pass the rule. */
+    const pass={};d.items.forEach(r=>{if(placeOk(r,"rule"))pass[r.pv]=(pass[r.pv]||0)+1});
+    const best=Object.entries(pass).sort((a,b)=>b[1]-a[1])[0];if(best)el("adProv").value=best[0];
     Object.entries(d.kinds||{}).forEach(([k,v])=>el("adKind").add(new Option(v,k)));
-    el("adProv").addEventListener("change",()=>{districts();render()});
+    ["adProv","adLoc"].forEach(id=>el(id).addEventListener("change",()=>{districts();render()}));
     ["adDist","adKind","adLegal","adMin","adMax","adLive","adSort"].forEach(id=>el(id).addEventListener("change",render));
     el("adQ").addEventListener("input",render);
-    el("adCsv").onclick=()=>{const head=["Ngày đăng","Hết hạn","Loại","Quận/Huyện","Phường/Xã","Diện tích m2","Giá (triệu)","Giá tr/m2","So với giữa khu","Pháp lý","Tin của người đăng","Link"],
-      csv=[head,...rows().map(r=>[r.pub||r.img,r.ex,A.kinds[r.k]||r.c,r.d,r.w,r.a,r.p??r.ps,r.pm,r.r,r.lg,r.br,link(r)])].map(x=>x.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\r\n"),
+    el("adCsv").onclick=()=>{const head=["Ngày đăng","Hết hạn","Loại","Quận/Huyện","Phường/Xã","Đường vào","Diện tích m2","Giá (triệu)","Giá tr/m2","So với giữa khu","Pháp lý","Tin của người đăng","Link"],
+      csv=[head,...rows().map(r=>[r.pub||r.img,r.ex,A.kinds[r.k]||r.c,r.d,r.w,ROAD[r.rd],r.a,r.p??r.ps,r.pm,r.r,r.lg,r.br,link(r)])].map(x=>x.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\r\n"),
       a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="leon-tin-rao.csv";a.click();URL.revokeObjectURL(a.href)};
     districts();render();
   }).catch(()=>{el("adSub").textContent="Chưa có dữ liệu tin rao";box.innerHTML=`<tr><td colspan="11" class="dim" style="text-align:left">Không tải được dữ liệu tin rao.</td></tr>`});
