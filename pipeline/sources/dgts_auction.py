@@ -40,6 +40,7 @@ import argparse
 import json
 import logging
 import re
+import sys
 import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -373,8 +374,9 @@ def collect(
         pid = PORTAL_PROVINCES[slug]
         pstats = {"notices": 0, "skipped_known": 0, "skipped_not_re": 0, "items": 0,
                   "items_not_re": 0, "asset_elsewhere": 0, "by_type": {}}
-        rows: list[dict[str, Any]] = []
+        stored = 0
         for type_id in types:
+            rows: list[dict[str, Any]] = []
             seen = 0
             try:
                 for notice in iter_notices(client, pid, type_id, since):
@@ -408,22 +410,26 @@ def collect(
                 failures += 1
                 pstats["by_type"][str(type_id)] = {"error": str(exc)[:200]}
                 log.warning("%s type %s failed: %s", slug, type_id, exc)
+            else:
+                pstats["by_type"][str(type_id)] = seen
+            stats["rows_in"] += len(rows)
+            if dry_run:
+                sample.extend(rows[:3])
                 continue
-            pstats["by_type"][str(type_id)] = seen
+            # Flushed per lane, including a lane that failed part-way: a
+            # backfill runs for hours, and a timeout or a later failure must
+            # not discard the items already paid for.
+            con = wh.connect()
+            try:
+                stats["rows_new"] += wh.append(con, "re_auction", rows)
+            finally:
+                con.close()
+            stored += len(rows)
 
         stats["provinces"][slug] = pstats
-        stats["rows_in"] += len(rows)
-        if dry_run:
-            sample.extend(rows[:3])
-            continue
-        # Flushed per province: a failure later in the run must not discard
-        # the provinces already paid for.
-        con = wh.connect()
-        try:
-            stats["rows_new"] += wh.append(con, "re_auction", rows)
-        finally:
-            con.close()
-        log.info("%s: %d notices seen, %d new items stored", slug, pstats["notices"], len(rows))
+        stats["failed_lanes"] = failures
+        if not dry_run:
+            log.info("%s: %d notices seen, %d new items stored", slug, pstats["notices"], stored)
 
     if dry_run:
         stats["sample"] = [{k: (v.isoformat() if isinstance(v, datetime) else v)
@@ -463,6 +469,11 @@ def main() -> None:
     stats = collect(provinces, [int(t) for t in args.types.split(",") if t.strip()], since,
                     args.dry_run, args.refresh, args.delay, args.max_notices)
     print(json.dumps(stats, ensure_ascii=False, indent=2, default=str))
+    lanes = len(provinces) * len(args.types.split(","))
+    if stats.get("failed_lanes", 0) >= lanes:
+        # Nothing answered: most likely a block on this network. Say so with
+        # the exit code rather than a green run that stored nothing.
+        sys.exit(f"every lane failed ({lanes}); is the portal reachable from here?")
 
 
 if __name__ == "__main__":
