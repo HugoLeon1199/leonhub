@@ -102,7 +102,17 @@ jobs:
       - name: Validate before publishing
         run: |
           python -m pipeline.core.validate \
-            bds.json bds/listings/index.json bds/auctions.json province_profiles.json
+            bds.json bds/listings/index.json province_profiles.json
+
+      # Checked on its own: the auction view comes from a different source, and
+      # a bad day there must not hold back the listing data. A failing build is
+      # reverted to the published copy instead of failing the job.
+      - name: Validate the auction view
+        run: |
+          python -m pipeline.core.validate bds/auctions.json || {
+            echo "::warning::auctions.json failed validation; keeping the published copy"
+            git checkout -- data/bds/auctions.json
+          }
 
       - name: Save warehouse
         uses: actions/cache/save@v4

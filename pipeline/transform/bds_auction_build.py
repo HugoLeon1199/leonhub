@@ -107,6 +107,12 @@ def build(dry_run: bool = False) -> dict[str, Any]:
         rows = [dict(zip(cols, r)) for r in con.execute(LATEST).fetchall()]
     finally:
         con.close()
+    if not rows:
+        # warehouse.connect() creates every table on first use, so an empty
+        # re_auction is what a warehouse looks like when the portal has never
+        # answered it (e.g. a geo-block on the runner). Same rule as above.
+        log.warning("re_auction is empty; auctions.json left unchanged")
+        return {"skipped": "re_auction empty"}
 
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(days=KEEP_DAYS)
