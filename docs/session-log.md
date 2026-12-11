@@ -2,6 +2,35 @@
 
 **Keep this file under 100 lines.** Newest entry at the top; git log is history.
 
+## 2026-12-11 — real estate: the auction portal, and a source catalogue
+
+**Why.** Hà Tĩnh had 0 publishable cells: ~7 Chotot ads, 16 on Homedy, ~1 on
+Muaban. Every open classified site together cannot price a rural province. The
+national auction portal (dgts.moj.gov.vn) can: 412 land-agency, 103
+bank-collateral and 103 enforcement notices for Hà Tĩnh, a plain JSON API, and
+history that stays online (backfillable, unlike listings).
+
+**Built.** `dgts_auction.py` → `re_auction` → `bds_auction_build.py` →
+`data/bds/auctions.json` → a new auction table on the bds page; one step in
+daily-bds.yml (continue-on-error) plus an `auction_since` dispatch input for the
+backfill. Province comes from the asset's address, not the search filter (the
+filter is the seller's: a Hà Tĩnh bank notice was a Nghệ An plot). Titles are
+redacted and never published; validate fails on a 9-12 digit run. First run,
+30 days of Hà Tĩnh: 111 notices, 254 items, all 254 with a province, 16 of them
+located elsewhere and excluded.
+
+**Known gap.** Land-agency notices put per-lot areas only in the attached PDF:
+2 of 214 Hà Tĩnh state-land items had an area, so price per m² is mostly from
+bank and enforcement items. Parsing the PDFs is the next step if needed.
+
+**Also.** `normalize_street` deleted "đ" instead of folding it ("Đường X" →
+"uong x", which also beat the road-type strip); fixed in the collector and the
+SQL join. `docs/bds-sources.md` catalogues every source measured, including
+Guland/CafeLand/Alonhadat newly blocked. Not done: Homedy collector (Hà Nội
+22,312 ads, server-rendered), land-price schedule, auction results (winning
+prices), and whether the portal answers GitHub's US runners — check the first
+scheduled run's "Collect property auctions" step.
+
 ## 2026-09-09 (2) — real estate: honest medians, and the panel layer
 
 **Why the map looked empty.** Measured the whole source: **70,798 live ads
@@ -50,47 +79,4 @@ for "where to invest" needs `pc` to age first. Parsing an actual Bảng giá đ�
 is the open question: do HCMC first, publish the street-match rate, and stop if
 it lands under 30%.
 
-## 2026-09-09 — navigation, chart axes, valuation disclosure, moat, news
-
-**State.** Every destination is now openable in a new tab: hub tabs, the home
-button, GEX chips and the chart's search results became anchors; rows that
-cannot be anchors carry `data-href` and reproduce the browser's behaviour. The
-shared block is inlined per app and guarded by `check_linkable` -- a shared
-`<script src>` would fall outside `check_apps`, which skips scripts with a src.
-
-Ticker mini-charts gained real axes, units and 45-degree period labels; bars are
-anchored at zero and negative years drawn in the down colour. The valuation
-panel now discloses its own method, parameters and limits. The moat panel gained
-the five qualitative dimensions, each printing its rule and inputs, refusing
-where nothing measures the dimension. Corporate events publish ~a decade behind
-a collapsed year view. Big Tape opens at $500k with a 30-day window and states
-what it actually observed.
-
-**Data.** `data/ticker` 51 -> 56 MiB: five annual-only moat statement fields
-(isa9, isa10, cfa19, bsa36, bsa9) and the event cap 30 -> 120, which publishes
-every event held. `eq_company.meta` was populated for every symbol and read by
-no pipeline -- free float, foreign cap, one-month liquidity and ICB codes now
-reach the browser. `sec` (level-1 sector) added to stocks.json for cohorts.
-New `vn_news` collector: CafeF + VnEconomy RSS through news_link's matcher took
-ticker news from 6 symbols/11 links to 33/64.
-
-**Fixed.** RIM terminal capitalised a non-growing residual as a growing
-perpetuity (~1.5-2% overstatement on financials). Flat 25% payout replaced by
-one derived from published dividends where computable; the market median is
-~42%. `discountRate` keyed off `co.type` -- sixteen null-industry tickers were
-silently taking the 12% default. `news_build` took only the newest `fetched_at`
-batch, so a second collector displaced the first's stories entirely. Ticker
-watchlist/jump navigated the iframe only, desyncing the hub URL. Wiki links
-lacked `target=_top`. News nav used absolute paths broken on this deployment.
-
-**Verified.** check_apps, check_linkable, validate (1,719 dossiers / 1,697
-statements) all pass. Chrome checked hub tabs plain/ctrl/middle-click, the us,
-crypto, bds and chart routes, ticker charts for VNM/A32 including negative-bar
-zero baselines, valuation disclosure for VCB/VNM/VIC, moat for VNM/VCB/BVH/FPT,
-and the tape's quota-halving path (4,000 events halve twice, 1,000 survive).
-All 22 first-run news matches hand-reviewed: no false positives.
-
-**Next.** Tape rollup is client-only and cannot backfill -- a collector would
-need to run locally, since Binance geo-blocks CI. Moat cohort medians compare
-within sector but peer dossiers are not loaded, so cross-company ratio medians
-are still unavailable. NAV/SOTP for property/holding remains absent.
+Older entries: `git log -p docs/session-log.md`.

@@ -17,6 +17,9 @@ on:
       max_pages:
         description: "Pages per district/category/type (blank = exhaust)"
         default: ""
+      auction_since:
+        description: "Auction backfill start, dd/MM/yyyy (blank = last 30 days)"
+        default: ""
 
 # Shared with daily-vn and flows -- see the comment in daily-vn.yml. This one
 # matters most: a multi-hour crawl is the run most likely to be overlapped and
@@ -67,6 +70,19 @@ jobs:
             ${{ inputs.max_pages && format('--max-pages {0}', inputs.max_pages) || '' }} \
             --delay 0.5
 
+      # Property auctions (dgts.moj.gov.vn): starting prices set by land
+      # agencies, banks and enforcement offices -- the one non-asking price in
+      # this tab, and for thin provinces the bigger source (Ha Tinh: ~7 Chotot
+      # ads vs ~600 auction notices). Incremental: known notices are skipped, so
+      # a daily run is a few list pages plus the new items. Its failure must not
+      # cost the listing crawl its commit, hence continue-on-error.
+      - name: Collect property auctions
+        continue-on-error: true
+        run: |
+          python -m pipeline.sources.dgts_auction \
+            ${{ inputs.auction_since && format('--since {0}', inputs.auction_since) || '' }} \
+            --delay 1.0
+
       # Panel first: the aggregate merges its output onto the district rows, so
       # running it afterwards would publish a bds.json one day behind the panel.
       - name: Measure listing behaviour
@@ -80,10 +96,13 @@ jobs:
       - name: Build the listing shards
         run: python -m pipeline.transform.bds_listings_build
 
+      - name: Build the auction view
+        run: python -m pipeline.transform.bds_auction_build
+
       - name: Validate before publishing
         run: |
           python -m pipeline.core.validate \
-            bds.json bds/listings/index.json province_profiles.json
+            bds.json bds/listings/index.json bds/auctions.json province_profiles.json
 
       - name: Save warehouse
         uses: actions/cache/save@v4

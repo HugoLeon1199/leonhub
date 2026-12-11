@@ -14,6 +14,7 @@
 .notice{padding:7px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--warn) 8%,var(--panel));font-size:11.5px;color:var(--muted)}.notice b{color:var(--warn)}main{max-width:1480px;margin:auto;padding:14px;display:grid;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.card-head{padding:11px 13px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.card-head h2{font-size:14px;margin:0}.sub{font-size:11.5px;color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.kpi{padding:11px 12px}.kpi small{color:var(--muted);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.07em}.kpi strong{display:block;font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted);font-size:11px}.hero{display:grid;grid-template-columns:minmax(360px,.9fr) minmax(440px,1.25fr);gap:14px}.map-layout{display:grid;grid-template-columns:minmax(260px,1fr) 220px;min-height:560px}.map-box{position:relative;padding:12px;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 48% 45%,color-mix(in srgb,var(--accent2) 8%,transparent),transparent 60%)}#map{height:520px;width:100%;overflow:visible}.province-group{cursor:pointer}.province-fill{transition:opacity .12s,filter .12s}.province-group:hover .province-fill,.province-group:focus .province-fill{opacity:.78;filter:brightness(1.15)}.province-outline{fill:none;stroke:var(--bg);stroke-width:1;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;vector-effect:non-scaling-stroke}.province-group.selected .province-outline{stroke:var(--text);stroke-width:2}.province-group:focus{outline:none}.province-group:focus-visible .province-outline{stroke:var(--accent);stroke-width:2.5}.legend{position:absolute;left:12px;bottom:10px;font-size:10px;color:var(--muted);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 8px;border-radius:7px;border:1px solid var(--line)}.ramp{width:110px;height:6px;border-radius:5px;background:linear-gradient(90deg,#28c58c,#d7b943,#ef5b52);margin:3px 0}.tooltip{position:fixed;z-index:50;pointer-events:none;display:none;background:#0a1017ed;border:1px solid #3a4858;color:#edf4fa;padding:7px 9px;border-radius:7px;box-shadow:var(--shadow);font-size:11px}.profile{border-left:1px solid var(--line);padding:13px;overflow:auto}.profile h3{margin:0 0 3px;font-size:16px}.profile .merged{color:var(--muted);font-size:11px;margin-bottom:12px}.metric{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:7px 0}.metric span{color:var(--muted)}.metric b{font-variant-numeric:tabular-nums}.rank{margin-top:12px}.rank h4{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}.rank-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:11.5px;cursor:pointer}.rank-row:hover{color:var(--accent)}.nodata{color:var(--muted);padding:20px 0;text-align:center}
 .trend-controls{padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}.trend-controls select{max-width:250px}.field,select,input{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;min-width:0}select:focus,input:focus{outline:2px solid var(--accent);outline-offset:-1px}.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:20px;padding:3px 8px;font-size:11px;display:flex;gap:6px;align-items:center}.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}.chip button{border:0;background:none;color:var(--muted);padding:0;cursor:pointer}.chart-wrap{height:325px;position:relative;padding:10px}#trend{width:100%;height:100%;display:block}.empty-chart{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);pointer-events:none;padding:30px}.empty-chart b{color:var(--text);font-size:15px}.method{padding:8px 12px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted)}
 .filters{padding:11px 13px;display:grid;grid-template-columns:1.5fr repeat(7,minmax(90px,1fr));gap:8px;align-items:end}.filter label{display:block;color:var(--muted);font-size:10px;margin:0 0 3px}.filter input,.filter select{width:100%}.table-wrap{overflow:auto;max-height:650px;border-top:1px solid var(--line)}table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}th,td{padding:7px 9px;white-space:nowrap;border-bottom:1px solid var(--line)}th{position:sticky;top:0;z-index:2;background:var(--panel);color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;text-align:right;cursor:pointer}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){text-align:left}td{text-align:right;font-variant-numeric:tabular-nums}tbody tr{cursor:pointer}tbody tr:hover td{background:var(--panel2)}.district{font-weight:650}.dim{color:var(--muted)}.badge{display:inline-block;border-radius:20px;padding:2px 7px;font-size:10.5px}.cheap{color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent)}.fair{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}.rich{color:var(--down);background:color-mix(in srgb,var(--down) 13%,transparent)}.spread{display:inline-flex;gap:5px;align-items:center}.spread-bar{width:42px;height:5px;border-radius:4px;background:var(--line);overflow:hidden}.spread-bar i{display:block;height:100%;background:var(--accent)}.table-foot{padding:8px 12px;color:var(--muted);font-size:11px;display:flex;gap:12px;flex-wrap:wrap}.drawer{position:fixed;z-index:40;right:0;top:0;bottom:0;width:min(430px,95vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(105%);transition:transform .2s;overflow:auto}.drawer.open{transform:none}.drawer-head{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:13px;display:flex;align-items:center;gap:10px;z-index:2}.drawer-head h2{font-size:16px;margin:0}.drawer-body{padding:14px}.close{margin-left:auto}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.detail{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.detail small{display:block;color:var(--muted);font-size:10px}.detail b{font-size:15px}.explain{margin-top:12px;padding:11px;border-left:3px solid var(--accent);background:var(--panel2);font-size:12px}.source{margin-top:13px;color:var(--muted);font-size:11px}.source a{color:var(--accent)}
+#aucTable td:nth-child(5){white-space:normal;min-width:260px;max-width:440px;text-align:left}#aucTable th:nth-child(5),#aucTable th:nth-child(9),#aucTable td:nth-child(9),#aucTable th:nth-child(10),#aucTable td:nth-child(10){text-align:left}#aucTable td:nth-child(9){white-space:normal;max-width:220px}#aucTable tbody tr{cursor:default}#aucTable a{color:var(--accent)}.auc-filters{grid-template-columns:1.5fr repeat(6,minmax(90px,1fr))}
 @media(max-width:1050px){.kpis{grid-template-columns:repeat(3,1fr)}.hero{grid-template-columns:1fr}.filters{grid-template-columns:repeat(4,1fr)}}@media(max-width:680px){.top{align-items:flex-start;flex-wrap:wrap}.top .spacer{display:none}.top .seg{width:100%;overflow:auto}.kpis{grid-template-columns:1fr 1fr}.map-layout{grid-template-columns:1fr}.profile{border:0;border-top:1px solid var(--line)}#map{height:430px}.filters{grid-template-columns:1fr 1fr}.hero{display:block}.hero>.card{margin-bottom:14px}.card-head{align-items:flex-start}.hide-mobile{display:none}}
 .method{margin:10px 12px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .method summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;color:var(--text);list-style:none}
@@ -138,6 +139,20 @@
     </div>
     <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
     <div class="table-foot"><span id="coverage"></span><span>Nguồn: <b>Chợ Tốt/Nhà Tốt</b></span><span>Bản đồ: MIT · hoccungduy/vietnam-map-34-provinces</span><span>Số liệu tham khảo, không phải khuyến nghị.</span></div>
+  </section>
+  <section class="card" id="auctionCard">
+    <div class="card-head"><h2>🔨 Đấu giá nhà đất — cổng quốc gia</h2><span class="sub" id="aucSub">Đang tải…</span><span class="spacer"></span><button class="btn" id="aucCsv">Tải CSV</button></div>
+    <div class="filters auc-filters">
+      <div class="filter"><label>Tìm nơi có tài sản</label><input id="aucQ" type="search" placeholder="Ví dụ: Cẩm Xuyên, Thạch Hà…"></div>
+      <div class="filter"><label>Tỉnh có tài sản</label><select id="aucProv"></select></div>
+      <div class="filter"><label>Loại</label><select id="aucKind"><option value="">Tất cả</option></select></div>
+      <div class="filter"><label>Bên bán</label><select id="aucType"><option value="">Tất cả</option></select></div>
+      <div class="filter"><label>Thời gian</label><select id="aucWhen"><option value="up">Sắp đấu giá</option><option value="past">Đã đấu giá</option><option value="">Tất cả</option></select></div>
+      <div class="filter"><label>Giá khởi điểm từ (tỷ)</label><input id="aucMin" type="number" min="0" step="0.5"></div>
+      <div class="filter"><label>Đến (tỷ)</label><input id="aucMax" type="number" min="0" step="0.5"></div>
+    </div>
+    <div class="table-wrap"><table id="aucTable"><thead><tr><th>Ngày đấu giá</th><th>Hạn đăng ký</th><th>Loại</th><th>Bên bán</th><th>Nơi có tài sản</th><th>Diện tích m²</th><th>Giá khởi điểm</th><th>Giá KĐ tr/m²</th><th>Đơn vị có tài sản</th><th>Thông báo</th></tr></thead><tbody id="aucBody"></tbody></table></div>
+    <div class="table-foot"><span id="aucCov"></span><span>Nguồn: <b>dgts.moj.gov.vn</b> (Bộ Tư pháp)</span><span><b>Giá khởi điểm</b> do bên bán đặt, thường từ thẩm định giá — không phải giá trúng. Đất nhà nước hay trúng cao hơn; tài sản ngân hàng bán lại nhiều lần thường giảm dần.</span><span>Tỉnh xác định theo <b>địa chỉ tài sản</b>, không theo nơi đăng thông báo.</span></div>
   </section>
 </main>
 <div class="tooltip" id="tooltip"></div>
@@ -593,6 +608,52 @@ $("addTrend").onclick=()=>{const k=$("trendPick").value;if(k&&!trendKeys.include
 $("reset").onclick=()=>{["q","province","region","category","pMin","pMax","gMin","yMin"].forEach(id=>$(id).value="");$("nMin").value="";selectedProvince="";buildMap();renderProfile();renderTable()};
 $("csv").onclick=()=>{const rows=currentRows(),heads=COLS.filter(c=>c[0]!=="_spread").map(c=>c[1]),keys=COLS.filter(c=>c[0]!=="_spread").map(c=>c[0]),csv=[heads,...rows.map(r=>keys.map(k=>r[k]??""))].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="leon-bds.csv";a.click();URL.revokeObjectURL(a.href)};
 $("drawerClose").onclick=()=>$("drawer").classList.remove("open");addEventListener("keydown",e=>{if(e.key==="Escape")$("drawer").classList.remove("open")});
+</script>
+<script>
+"use strict";
+/* Auction section. Loads its own file and fails on its own: a missing or broken
+   auctions.json must never blank the listing views above it. */
+(function(){
+  const box=document.getElementById("aucBody"); if(!box)return;
+  const el=id=>document.getElementById(id);
+  const E=v=>{const d=document.createElement("div");d.textContent=v??"";return d.innerHTML};
+  const N=(v,d=1)=>v==null||!isFinite(v)?"—":Number(v).toLocaleString("vi-VN",{maximumFractionDigits:d});
+  const money=m=>m==null?"—":m>=1000?`${N(m/1000,2)} tỷ`:`${N(m,0)} triệu`;
+  const day=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");return m?`${m[3]}/${m[2]}/${m[1]}`:"—"};
+  const fold=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d");
+  let A=null;
+  function rows(){
+    if(!A)return[];
+    const pv=el("aucProv").value,k=el("aucKind").value,t=el("aucType").value,w=el("aucWhen").value,q=fold(el("aucQ").value);
+    const lo=parseFloat(el("aucMin").value),hi=parseFloat(el("aucMax").value),today=new Date().toISOString().slice(0,10);
+    return A.items.filter(r=>(!pv||r.pv===pv)&&(!k||r.k===k)&&(!t||String(r.ty)===t)
+      &&(!w||(w==="up"?(r.at||"")>=today:(r.at||"")<today))
+      &&(!q||fold(r.pl).includes(q))
+      &&(!isFinite(lo)||(r.sp!=null&&r.sp>=lo*1000))&&(!isFinite(hi)||(r.sp!=null&&r.sp<=hi*1000)))
+      .sort((a,b)=>w==="up"?(a.at||"").localeCompare(b.at||""):(b.at||"").localeCompare(a.at||""));
+  }
+  function render(){
+    const list=rows(),shown=list.slice(0,400);
+    box.innerHTML=shown.length?shown.map(r=>`<tr><td>${day(r.at)}</td><td>${day(r.re)}</td><td>${E(A.kinds[r.k]||r.k)}</td><td>${E(A.types[String(r.ty)]||"")}</td><td>${E(r.pl||"—")}</td><td>${N(r.a,1)}</td><td>${money(r.sp)}</td><td>${N(r.pm,2)}</td><td>${E(r.sl||"—")}</td><td><a href="${E(r.u)}" target="_blank" rel="noopener">Xem ↗</a></td></tr>`).join("")
+      :`<tr><td colspan="10" class="dim" style="text-align:left">Không có phiên nào khớp bộ lọc.</td></tr>`;
+    const priced=list.filter(r=>r.pm!=null).length;
+    el("aucSub").textContent=`${list.length.toLocaleString("vi-VN")} tài sản${list.length>shown.length?` · hiện ${shown.length} đầu tiên`:""}`;
+    el("aucCov").textContent=`${priced} / ${list.length} có diện tích để tính giá/m² · cập nhật ${A.updated_at?new Date(A.updated_at).toLocaleDateString("vi-VN"):"—"}`;
+  }
+  fetch("../../data/bds/auctions.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{
+    A=d;
+    const ORDER=["ha-tinh","ha-noi"],focus=(d.provinces||[]).filter(p=>p.focus).sort((a,b)=>(ORDER.indexOf(a.s)+99)%99-(ORDER.indexOf(b.s)+99)%99);
+    el("aucProv").innerHTML=focus.map(p=>`<option value="${E(p.s)}">${E(p.name)} (${p.n})</option>`).join("")+`<option value="">Tất cả tỉnh theo dõi</option>`;
+    Object.entries(d.kinds||{}).forEach(([k,v])=>el("aucKind").add(new Option(v,k)));
+    Object.entries(d.types||{}).forEach(([k,v])=>el("aucType").add(new Option(v,k)));
+    ["aucProv","aucKind","aucType","aucWhen","aucMin","aucMax"].forEach(id=>el(id).addEventListener("change",render));
+    el("aucQ").addEventListener("input",render);
+    el("aucCsv").onclick=()=>{const head=["Ngày đấu giá","Hạn đăng ký","Loại","Bên bán","Nơi có tài sản","Diện tích m2","Giá khởi điểm (triệu)","Giá KĐ tr/m2","Đơn vị có tài sản","Link"],
+      csv=[head,...rows().map(r=>[r.at,r.re,A.kinds[r.k]||r.k,A.types[String(r.ty)]||"",r.pl,r.a,r.sp,r.pm,r.sl,r.u])].map(x=>x.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\r\n"),
+      a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="leon-dau-gia.csv";a.click();URL.revokeObjectURL(a.href)};
+    render();
+  }).catch(()=>{el("aucSub").textContent="Chưa có dữ liệu đấu giá";box.innerHTML=`<tr><td colspan="10" class="dim" style="text-align:left">Không tải được dữ liệu đấu giá.</td></tr>`});
+})();
 </script>
 </body>
 </html>

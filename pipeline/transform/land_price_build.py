@@ -79,7 +79,7 @@ ask AS (
 ask_keyed AS (
     SELECT region, district, price_per_m2,
            trim(regexp_replace(
-             regexp_replace(lower(strip_accents(street_name)),
+             regexp_replace(strip_accents(replace(lower(street_name), 'đ', 'd')),
                             '\\b(duong|pho)\\b', ' ', 'g'),
              '[^a-z0-9 ]', ' ', 'g')) AS street_key
     FROM ask

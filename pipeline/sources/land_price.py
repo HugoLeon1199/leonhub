@@ -112,7 +112,10 @@ def normalize_street(name: str) -> str:
     punctuation and the leading road-type word rather than trying to match the
     strings as written.
     """
-    folded = unicodedata.normalize("NFD", name.lower())
+    # "đ" first: NFD does not decompose it, so without this it was deleted
+    # rather than folded -- "Đường Nguyễn Ái Quốc" keyed as "uong nguyen ai
+    # quoc", which also defeated the road-type strip below.
+    folded = unicodedata.normalize("NFD", name.lower().replace("đ", "d"))
     folded = "".join(c for c in folded if unicodedata.category(c) != "Mn")
     folded = re.sub(r"\b(duong|pho)\b", " ", folded)
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", folded)).strip()

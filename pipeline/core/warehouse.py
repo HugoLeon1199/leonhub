@@ -125,6 +125,41 @@ CREATE TABLE IF NOT EXISTS re_land_price (
     PRIMARY KEY (province, street_key, segment, fetched_at)
 );
 
+-- Property auctions from the national auction portal (dgts.moj.gov.vn), one row
+-- per auctioned item per fetch.
+--
+-- Unlike every other price in this repo these are not asking prices: a starting
+-- price is set by a state body, a bank or an enforcement office, usually from a
+-- valuation, and the auction is the one public route to a real transaction. See
+-- pipeline/sources/dgts_auction.py for the two traps that shape the columns:
+-- the portal's province filter is the SELLER's province, not the asset's, and
+-- its titles carry owners' names and citizen ID numbers, which are redacted
+-- before anything is stored.
+CREATE TABLE IF NOT EXISTS re_auction (
+    item_id          BIGINT      NOT NULL,   -- auPropertyInfoId
+    fetched_at       TIMESTAMPTZ NOT NULL,
+    notice_id        BIGINT      NOT NULL,   -- auctionInfoId; one notice, many items
+    notice_province  VARCHAR,                -- where the notice was filed (seller side)
+    asset_province   VARCHAR,                -- post-2025 province parsed from the address
+    property_type_id INTEGER,
+    property_type    VARCHAR,
+    kind             VARCHAR,                -- dat | nha | can-ho | khac (our classification)
+    title            VARCHAR,                -- redacted
+    place            VARCHAR,                -- redacted
+    amount           VARCHAR,                -- as published: "01", "11 lô"
+    area_m2          DOUBLE,                 -- parsed; NULL when absent or ambiguous
+    start_price      DOUBLE,                 -- VND
+    deposit          DOUBLE,                 -- VND
+    file_cost        DOUBLE,                 -- VND, price of the bid dossier
+    seller           VARCHAR,                -- organisation only; NULL for a person
+    auction_org      VARCHAR,
+    published_at     TIMESTAMPTZ,
+    auction_at       TIMESTAMPTZ,
+    reg_start        TIMESTAMPTZ,
+    reg_end          TIMESTAMPTZ,
+    PRIMARY KEY (item_id, fetched_at)
+);
+
 -- Daily equity quote + foreign flow, one row per ticker per fetch.
 CREATE TABLE IF NOT EXISTS eq_quote (
     symbol             VARCHAR     NOT NULL,

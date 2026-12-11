@@ -696,6 +696,57 @@ def validate_bds_listings(payload: dict[str, Any], previous: dict[str, Any] | No
     return rep
 
 
+def validate_bds_auctions(payload: dict[str, Any], previous: dict[str, Any] | None) -> Report:
+    """Guard data/bds/auctions.json (national auction portal).
+
+    Two failure modes matter more than the usual ones. A redaction miss would
+    publish a citizen ID number, so any 9-12 digit run in a published place is an
+    error, not a warning. And the three numbers per item are published
+    separately -- start price (million VND), area (m2), price per m2 (million
+    VND) -- so a unit slip in one shows up as a disagreement between them.
+    """
+    import re as _re
+
+    rep = Report()
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        rep.error("auctions.json has no items list")
+        return rep
+    kinds = set((payload.get("kinds") or {}).keys())
+    id_run = _re.compile(r"\b\d{9,12}\b")
+    leaked, bad_kind, mismatch, no_link = [], [], [], []
+    for it in items:
+        if id_run.search(str(it.get("pl") or "")) or "title" in it:
+            leaked.append(it.get("id"))
+        if it.get("k") not in kinds:
+            bad_kind.append(it.get("id"))
+        if not str(it.get("u") or "").startswith("https://dgts.moj.gov.vn/"):
+            no_link.append(it.get("id"))
+        sp, a, pm = it.get("sp"), it.get("a"), it.get("pm")
+        if all(isinstance(v, (int, float)) and v > 0 for v in (sp, a, pm)):
+            if abs((sp / a) / pm - 1) > 0.05:
+                mismatch.append(it.get("id"))
+    if leaked:
+        rep.error(f"{len(leaked)} auction items may carry personal data (first id: {leaked[0]})")
+    if bad_kind:
+        rep.error(f"{len(bad_kind)} auction items have an unknown kind (first id: {bad_kind[0]})")
+    if mismatch:
+        rep.error(f"{len(mismatch)} auction items disagree on price, area and price/m2 (first id: {mismatch[0]})")
+    if no_link:
+        rep.error(f"{len(no_link)} auction items have no official notice link (first id: {no_link[0]})")
+    if previous and isinstance(previous.get("items"), list) and previous["items"]:
+        drop = 1 - len(items) / len(previous["items"])
+        if drop > MAX_ROW_DROP:
+            rep.error(f"auction items fell {drop:.1%} ({len(previous['items'])} → {len(items)})")
+    rep.stats.update(
+        items=len(items),
+        priced_per_m2=sum(1 for it in items if it.get("pm") is not None),
+        provinces=len(payload.get("provinces") or []),
+        unknown_province=payload.get("unknown_province"),
+    )
+    return rep
+
+
 def validate_crypto_profiles(payload: dict[str, Any], previous: dict[str, Any] | None) -> Report:
     """Guard the per-coin dossiers.
 
@@ -1084,6 +1135,7 @@ VALIDATORS = {
     "crypto/context.json": validate_crypto_context,
     "bds.json": validate_bds,
     "bds/listings/index.json": validate_bds_listings,
+    "bds/auctions.json": validate_bds_auctions,
     "province_profiles.json": validate_province_profiles,
     "land_price.json": validate_land_price,
     "us.json": validate_us,
@@ -1106,6 +1158,7 @@ _TAKES_PAYLOAD = {
     "flows.json", "signals.json", "news_ticker.json", "gex_btc.json",
     "gex_eth.json", "ticker/manifest.json", "breadth.json",
     "bds/listings/index.json",
+    "bds/auctions.json",
     "province_profiles.json",
     "land_price.json",
     "crypto/index.json",

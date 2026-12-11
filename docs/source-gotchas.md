@@ -349,6 +349,35 @@ work around it. Mogi, Homedy, Guland and CafeLand sit behind Cloudflare too and
 all answer 200 with full sitemaps, which is what shows the block is that site's
 own choice rather than a platform behaviour.
 
+**The national auction portal's province filter is the seller's, not the
+asset's** (dgts.moj.gov.vn, measured 2026-12-11). Searching Hà Tĩnh returned a
+Vietcombank Hà Tĩnh notice for a plot in Nghệ An. `dgts_auction.py` parses the
+province from the asset's own address and stores both; aggregates group by
+`asset_province`. Land-agency notices (type 173) often give only "thôn X, xã Y
+cũ" with no province -- a provincial agency sells only its own land, so for 173
+alone the filing province stands in.
+
+**Auction titles carry citizen ID numbers and owners' names.** Enforcement
+and collateral notices read "của ông … (Mã định danh: 0420…)". Titles are
+redacted before storage (honorific + capitalised run, any 9-12 digit run) and
+never published; `validate_bds_auctions` fails the build on a 9-12 digit run in
+a published place. Honorifics are matched in lower case on purpose: "Hai Bà
+Trưng", "Bà Rịa", "phố Bà Triệu" are places, and a case-insensitive match
+redacted them.
+
+**The portal ignores a date it cannot parse instead of rejecting it.**
+`startPublishDate=2026-11-01` returns all 412 notices; `01/11/2026` returns 110.
+The collector refuses any `--since` that is not dd/MM/yyyy for that reason.
+
+**Multi-lot land notices carry no per-lot area.** A "24 lô đất" notice returns 22
+items with prices but no area; the areas live in the attached PDF. Price per m²
+is therefore partial by construction, and its coverage is published beside it.
+
+**Guland and CafeLand moved behind a Cloudflare challenge** between 2026-09-10
+(200, full sitemaps) and 2026-12-11 (403 "Just a moment..."), and Alonhadat
+now answers 429 with a "Xác minh người dùng" page. Same rule as Batdongsan:
+do not work around an active refusal. Full catalogue: `docs/bds-sources.md`.
+
 **Farside writes negatives in accounting parentheses** — `(95.1)` means -95.1 —
 and the BTC and ETH tables use different header shapes. Reconcile any parser
 change against the source's own Total column. On 2026-09-21 the ETH header
