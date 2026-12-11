@@ -747,6 +747,63 @@ def validate_bds_auctions(payload: dict[str, Any], previous: dict[str, Any] | No
     return rep
 
 
+def validate_bds_ads(payload: dict[str, Any], previous: dict[str, Any] | None) -> Report:
+    """Guard data/bds/ads.json (classified ads from Homedy).
+
+    Ads are typed by members of the public, so the risks are a phone number
+    slipping into a published field, a unit slip (price in millions read as
+    billions) showing up as price, area and price/m2 disagreeing, and a link
+    that no longer points at the source ad. Titles and bodies are never
+    published; their presence is itself an error.
+    """
+    import re as _re
+
+    rep = Report()
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        rep.error("ads.json has no items list")
+        return rep
+    kinds = set((payload.get("kinds") or {}).keys())
+    link = str((payload.get("source") or {}).get("link") or "")
+    if not _re.match(r"https://homedy\.com/\S*\{i\}$", link):
+        rep.error(f"ads.json has no usable link template ({link!r})")
+    phone = _re.compile(r"\d{9,}")
+    leaked, bad_kind, mismatch, no_link = [], [], [], []
+    for it in items:
+        text = " ".join(str(it.get(k) or "") for k in ("ps", "lg", "d", "w", "c"))
+        if phone.search(text.replace(" ", "").replace(".", "")) or "title" in it or "body" in it:
+            leaked.append(it.get("i"))
+        if it.get("k") is not None and it.get("k") not in kinds:
+            bad_kind.append(it.get("i"))
+        # Links are built from the id with the payload's template.
+        if not isinstance(it.get("i"), int) or it.get("i") <= 0:
+            no_link.append(it.get("i"))
+        p, a, pm = it.get("p"), it.get("a"), it.get("pm")
+        if all(isinstance(v, (int, float)) and v > 0 for v in (p, a, pm)):
+            if abs((p / a) / pm - 1) > 0.05:
+                mismatch.append(it.get("i"))
+    if leaked:
+        rep.error(f"{len(leaked)} ads may carry a phone number or ad text (first id: {leaked[0]})")
+    if bad_kind:
+        rep.error(f"{len(bad_kind)} ads have an unknown kind (first id: {bad_kind[0]})")
+    if mismatch:
+        rep.error(f"{len(mismatch)} ads disagree on price, area and price/m2 (first id: {mismatch[0]})")
+    if no_link:
+        rep.error(f"{len(no_link)} ads have no usable source id (first id: {no_link[0]})")
+    if previous and isinstance(previous.get("items"), list) and previous["items"]:
+        # Looser than MAX_ROW_DROP: the listing is a moving window of the newest
+        # ~3,600 ads, and a day's turnover is real. A fall this size is not.
+        drop = 1 - len(items) / len(previous["items"])
+        if drop > 0.2:
+            rep.error(f"ads fell {drop:.1%} ({len(previous['items'])} → {len(items)})")
+    rep.stats.update(
+        items=len(items),
+        priced_per_m2=sum(1 for it in items if it.get("pm") is not None),
+        with_detail=sum(1 for it in items if it.get("pub")),
+    )
+    return rep
+
+
 def validate_crypto_profiles(payload: dict[str, Any], previous: dict[str, Any] | None) -> Report:
     """Guard the per-coin dossiers.
 
@@ -1136,6 +1193,7 @@ VALIDATORS = {
     "bds.json": validate_bds,
     "bds/listings/index.json": validate_bds_listings,
     "bds/auctions.json": validate_bds_auctions,
+    "bds/ads.json": validate_bds_ads,
     "province_profiles.json": validate_province_profiles,
     "land_price.json": validate_land_price,
     "us.json": validate_us,
@@ -1159,6 +1217,7 @@ _TAKES_PAYLOAD = {
     "gex_eth.json", "ticker/manifest.json", "breadth.json",
     "bds/listings/index.json",
     "bds/auctions.json",
+    "bds/ads.json",
     "province_profiles.json",
     "land_price.json",
     "crypto/index.json",

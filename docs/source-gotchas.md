@@ -15,6 +15,14 @@ US-based.** Binance must be fetched from the browser or a local run, never from
 CI. `core/http.py` enforces this via `BROWSER_ONLY_HOSTS` and refuses when
 `GITHUB_ACTIONS=true`.
 
+**The national auction portal (dgts.moj.gov.vn) does not answer GitHub's
+runners.** Every request from an Actions runner ended in a connect timeout
+(2026-12-11, 4 attempts × 5 lanes), while the same requests from a home
+connection answer in under a second. No 403, no page: the connection is simply
+dropped, so it reads as an outage rather than a refusal. It is in
+`BROWSER_ONLY_HOSTS`, so CI fails at once instead of waiting out timeouts, and
+`pipeline/local/auctions.ps1` collects and publishes it from a local machine.
+
 **TCBS public REST answers 403 from this network.** Build on Vietcap/VCI. Do not
 "fix" a collector by pointing it back at TCBS.
 
@@ -482,6 +490,32 @@ returns an empty result set rather than an error.
 "succeeds" for codes that do not exist. Province codes are harvested from the
 national feed (`--discover-regions`); they are zone-prefixed and irregular
 (1002 Phú Thọ, 5027 Cần Thơ, 12000 Hà Nội, 13000 HCMC).
+
+**Homedy's listing stops at page 200 and then serves page 1.** `/p201` and
+beyond answer 200 with page 1's ads, not an error or an empty page, so a crawler
+that walks "until no cards" loops on page 1 forever and one that trusts the
+"Có 22.306 …" count expects 1,240 pages. 200 pages × 18 cards is ~3,600 ads;
+in Hà Nội that reaches back about eleven months, which is the useful part. The
+collector compares each page's ids with page 1's.
+
+**Homedy keeps ads listed long after they expire.** An ad posted 10/07/2026
+with "Ngày hết hạn 07/08/2026" was still on the Hà Tĩnh listing in December.
+The listing card carries no date at all; the ad page has both dates, and the
+first photo's upload date (in its URL) is a floor on age until the ad page is
+read. The headline count is therefore not "live ads".
+
+**Homedy redirects any `/<x>/<y>-es<id>` to the ad's canonical URL** (301),
+so ads.json publishes ids and the page builds links from a template; the full
+path was 43% of the file. If links start landing on Homedy's error page, this
+redirect is what changed -- re_ad.url keeps the canonical URL.
+
+**Homedy writes the same district two ways** ("Huyện Đức Thọ" and "Đức Thọ")
+and keeps pre-2025 units in its addresses. Group by the name with the unit word
+stripped, never by the raw string.
+
+**A Homedy price written as a range is a developer quoting a project**
+("1 - 1,5 Tỷ", "800 - 1300 Triệu"). Neither end is the price of the unit in the
+ad; it is stored as text and given no number.
 
 **Vietcap's chart endpoint takes a `symbols` array but only honours one.** Pass
 more and it returns an empty list rather than an error, so a batching

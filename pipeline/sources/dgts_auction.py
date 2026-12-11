@@ -361,7 +361,9 @@ def collect(
     provinces: list[str], types: list[int], since: str, dry_run: bool = False,
     refresh: bool = False, delay: float = 1.0, max_notices: int | None = None,
 ) -> dict[str, Any]:
-    client = HttpClient(delay=delay, headers={"Accept": "application/json",
+    # Local runs only: core/http.py refuses this host in CI, where it times out.
+    client = HttpClient(delay=delay, allow_browser_only=True,
+                        headers={"Accept": "application/json",
                                               "Referer": BASE + "/thong-bao-cong-khai-viec-dau-gia.html"})
     run_id = uuid.uuid4().hex[:12]
     started = wh.utcnow()

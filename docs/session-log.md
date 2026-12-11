@@ -2,6 +2,24 @@
 
 **Keep this file under 100 lines.** Newest entry at the top; git log is history.
 
+## 2026-12-11 (later) — real estate: Homedy ads; auctions move to a local run
+
+**Homedy.** `homedy.py` → `re_ad` (one row per ad per pass, source in the key)
++ `re_ad_detail` (ad page once per ad: posting/expiry dates, legal field,
+poster's ad count) → `bds_ads_build.py` → `data/bds/ads.json` → "🏠 Tin rao bán"
+on the bds page, above the auctions. Facts + link only (the site's terms
+reserve its content). Each ad gets "so với giữa khu": its price/m² over the
+clipped median of its district and kind, only where n ≥ 20. Traps: the listing
+serves page 1 past page 200; ads stay listed after expiry; one district written
+two ways. First pass: Hà Tĩnh 16 ads, Hà Nội 3,593 in 5 minutes; ad pages
+capped at 400 a run, so the Hà Nội backlog drains over ~9 nights.
+
+**Auctions are local now.** dgts.moj.gov.vn drops connections from Actions
+runners (connect timeout, every lane), so it is in `BROWSER_ONLY_HOSTS`, out of
+daily-bds.yml, and published by `pipeline/local/auctions.ps1` from a detached
+worktree (`D:\CODE\WEB\leonhub_local`). The on-demand backfill workflow
+added earlier the same day was removed; it could not work.
+
 ## 2026-12-11 — real estate: the auction portal, and a source catalogue
 
 **Why.** Hà Tĩnh had 0 publishable cells: ~7 Chotot ads, 16 on Homedy, ~1 on
@@ -73,10 +91,7 @@ drawer panel block, the no-shard message, and the land-price paragraph for cited
 and uncited provinces. Shards fell 7.3 → 5.5 MB (`MAX_PER_DISTRICT` 400 → 200)
 and `bds_listings_build` finally runs in CI, where it had never been wired.
 
-**Next.** Ward-level aggregation (`ward_v2` is now collected; the queryable code
-was previously discarded) is worth ~5-15 cells nationally — small. A flag table
-for "where to invest" needs `pc` to age first. Parsing an actual Bảng giá đất PDF
-is the open question: do HCMC first, publish the street-match rate, and stop if
-it lands under 30%.
+**Next.** Ward-level aggregation is worth ~5-15 cells nationally — small; a
+"where to invest" flag table needs `pc` to age first.
 
 Older entries: `git log -p docs/session-log.md`.

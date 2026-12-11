@@ -26,6 +26,10 @@ log = logging.getLogger(__name__)
 BROWSER_ONLY_HOSTS = {
     "api.binance.com",
     "fapi.binance.com",
+    # The national auction portal does not answer GitHub's runners at all
+    # (connect timeout, 2026-12-11); it answers a home connection. Collected by
+    # a local run, see pipeline/local/README.md.
+    "dgts.moj.gov.vn",
 }
 
 # Identifies us honestly and stays contactable. The trailing library token that

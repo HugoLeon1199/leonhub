@@ -160,6 +160,52 @@ CREATE TABLE IF NOT EXISTS re_auction (
     PRIMARY KEY (item_id, fetched_at)
 );
 
+-- Classified ads from sources other than Chotot, one row per ad per pass.
+--
+-- Kept out of re_listing on purpose: that table's key has no source column, its
+-- columns mirror Chotot's API, and every transform over it assumes Chotot. Ads
+-- here come from scraped listing pages, so they carry fewer facts, and the
+-- source column is part of the key because ad ids are only unique per source.
+-- Only facts are kept from a card; photos are never stored.
+CREATE TABLE IF NOT EXISTS re_ad (
+    source        VARCHAR     NOT NULL,   -- homedy
+    ad_id         BIGINT      NOT NULL,   -- the source's own id
+    fetched_at    TIMESTAMPTZ NOT NULL,
+    list_slug     VARCHAR,                -- which province listing was walked
+    page          INTEGER,
+    pos           INTEGER,                -- position on the page, from 1
+    url           VARCHAR,
+    category      VARCHAR,                -- source category: dat, can-ho, nha-rieng ...
+    kind          VARCHAR,                -- dat | nha | can-ho | khac, as in re_auction
+    title         VARCHAR,
+    address       VARCHAR,                -- as published; pre-2025 units
+    province      VARCHAR,
+    district      VARCHAR,
+    ward          VARCHAR,
+    price         DOUBLE,                 -- VND, asking; NULL for "thỏa thuận" and ranges
+    price_string  VARCHAR,                -- as the source displays it
+    size_m2       DOUBLE,
+    image_date    DATE,                   -- first photo's upload date: a floor on the ad's age
+    PRIMARY KEY (source, ad_id, fetched_at)
+);
+
+-- The ad page behind a re_ad row, fetched once when the ad is first seen.
+-- Facts the listing card lacks: when it was posted, when it expires, and the
+-- legal paperwork, which is most of the price of a VN plot. Phone numbers are
+-- removed from the body before it is stored; the poster's name is not kept.
+CREATE TABLE IF NOT EXISTS re_ad_detail (
+    source        VARCHAR     NOT NULL,
+    ad_id         BIGINT      NOT NULL,
+    fetched_at    TIMESTAMPTZ NOT NULL,
+    posted_at     DATE,
+    expires_at    DATE,
+    prop_type     VARCHAR,                -- the page's "Loại hình"
+    legal         VARCHAR,                -- the page's "Tình trạng pháp lý", verbatim
+    poster_ads    INTEGER,                -- how many ads the poster has: brokers have many
+    body          VARCHAR,
+    PRIMARY KEY (source, ad_id, fetched_at)
+);
+
 -- Daily equity quote + foreign flow, one row per ticker per fetch.
 CREATE TABLE IF NOT EXISTS eq_quote (
     symbol             VARCHAR     NOT NULL,

@@ -38,7 +38,9 @@ docs/           Reference, read on demand — see below
 python -m pipeline.sources.chotot --discover-regions      # 48 province codes
 python -m pipeline.sources.chotot --regions 12000,13000 --max-pages 2
 python -m pipeline.sources.dgts_auction                  # auctions, Hà Tĩnh + Hà Nội, last 30 days, incremental
-python -m pipeline.sources.dgts_auction --since 01/01/2026   # backfill (dd/MM/yyyy only); in CI: auction-backfill.yml
+python -m pipeline.sources.dgts_auction --since 01/01/2026   # backfill (dd/MM/yyyy only)
+#   dgts does not answer Actions runners: published daily by pipeline/local/auctions.ps1 (see its README)
+python -m pipeline.sources.homedy                       # Homedy ads, Hà Tĩnh + Hà Nội, ~20 min
 
 # VN equities
 python -m pipeline.sources.vn_equity --what board         # ~14s, 1,751 tickers
@@ -64,6 +66,7 @@ python -m pipeline.transform.ticker_details_build
 python -m pipeline.sources.vci_company --symbols VIC,VCB,SSI --dry-run
 python -m pipeline.transform.bds_aggregate
 python -m pipeline.transform.bds_auction_build          # data/bds/auctions.json
+python -m pipeline.transform.bds_ads_build              # data/bds/ads.json
 python -m pipeline.transform.flows_build
 python -m pipeline.transform.signals_build
 python -m pipeline.transform.news_build
