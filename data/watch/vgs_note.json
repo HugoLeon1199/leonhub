@@ -1,13 +1,13 @@
 {
  "s": "VGS",
- "date": "2026-12-23",
+ "date": "2026-12-25",
  "session": "2026-12-23",
  "by": "",
  "core": "CHỜ",
  "trade": "CHỜ",
  "text": [
-  "VGS đóng cửa 17.700, giảm 2,21%, khối lượng 238.100, chỉ bằng 0,6 lần mức trung bình 20 phiên là 394.415. Chưa có tin mới về công ty.",
-  "Giá đã thủng đáy vùng gom 17.800, nên chưa mua thêm phần dài hạn. Phần lướt chưa có điểm vào, giá còn dưới vùng 18.400–18.700."
+  "Chưa có phiên mới trong dữ liệu kể từ phiên 23/12, VGS vẫn đóng cửa 17.700, giảm 2,21%, khối lượng 238.100 bằng 0,6 lần mức trung bình 20 phiên. Chưa có tin mới về công ty.",
+  "Giá còn dưới đáy vùng gom 17.800 nên chưa mua thêm phần dài hạn. Phần lướt chưa có điểm vào, giá còn dưới vùng 18.400–18.700."
  ],
  "news": [],
  "checked": "Số lấy từ data/watch/vgs.json, vgs_plan.json, vgs_news.json, phiên 23/12/2026."
