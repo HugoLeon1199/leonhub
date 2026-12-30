@@ -1,14 +1,14 @@
 {
  "s": "VGS",
- "date": "2026-12-29",
- "session": "2026-12-29",
+ "date": "2026-12-30",
+ "session": "2026-12-30",
  "by": "",
  "core": "CHỜ",
  "trade": "CHỜ",
  "text": [
-  "Phiên 29/12 VGS đóng cửa 16.900, tăng 2,42%, khối lượng 396.100 xấp xỉ mức trung bình 20 phiên. Chưa có tin mới về công ty.",
+  "Phiên 30/12 VGS đóng cửa 16.950, tăng 0,3%, khối lượng 214.600 chỉ bằng 0,53 lần trung bình 20 phiên. Chưa có tin mới về công ty.",
   "Giá vẫn dưới đáy vùng gom 17.800 nên chưa mua thêm phần dài hạn, chờ mốc 16.300. Phần lướt chưa có điểm vào."
  ],
  "news": [],
- "checked": "Số lấy từ data/watch/vgs.json, vgs_plan.json, vgs_news.json, phiên 29/12/2026."
+ "checked": "Số lấy từ data/watch/vgs.json, vgs_plan.json, vgs_news.json, phiên 30/12/2026."
 }
