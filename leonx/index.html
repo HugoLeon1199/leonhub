@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>LeonX</title>
+<!-- One address for every day: goes to the home PC when it is on, to the backup when it is off. The hub's LeonX tab opens
+     this page in a frame: the PC then opens inside the tab, the backup takes the whole window, because a page from another
+     site often cannot keep its sign-in while framed.
+     Source: LeonX repo, du_phong/trang_vao.html. Published by dat_du_phong.py; do not edit here. -->
+<style>
+  :root { --nen: #faf9f7; --chu: #1f1e1c; --mo: #75716b; --nhan: #c2410c; --vien: #e4e1dc; }
+  @media (prefers-color-scheme: dark) { :root { --nen: #1d1c1a; --chu: #ecebe8; --mo: #a19d96; --nhan: #f0874f; --vien: #34322f; } }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: var(--nen); color: var(--chu); text-align: center; padding: 0 20px;
+         font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-sizing: border-box; }
+  .logo { font-weight: 800; font-size: 38px; letter-spacing: -.03em; line-height: 1; margin-bottom: 18px; }
+  .logo span, a { color: var(--nhan); }
+  p { margin: 0 0 6px; }
+  .phu { color: var(--mo); font-size: 14px; min-height: 1.6em; }
+  .nut { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .nut a { border: 1px solid var(--vien); border-radius: 10px; padding: 8px 14px; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Leon<span>X</span></div>
+  <p id="chinh">Looking for your home PC…</p>
+  <p class="phu" id="phu"></p>
+  <div class="nut" id="nut" hidden><a id="aPC">Home PC</a><a id="aDP">Backup</a></div>
+</main>
+<script>
+"use strict";
+const PC = "https://sql.leonquant.com", DU_PHONG = "https://leonx-704876686544.us-central1.run.app";
+const $ = id => document.getElementById(id);
+async function song(url, giay) {
+  try {
+    const r = await fetch(url + "/api/ping", { cache: "no-store", signal: AbortSignal.timeout(giay * 1000) });
+    return (await r.json()).ok === true;
+  } catch (e) { return false; }
+}
+const sangDuPhong = () => (top === self ? window : top).location.replace(DU_PHONG);
+(async () => {
+  if (location.hash === "#backup") return sangDuPhong();   /* to try the backup while the PC is on */
+  /* Two tries: the first one can fail just because this device's network is still waking up. */
+  if (await song(PC, 6) || await song(PC, 6)) return location.replace(PC);
+  $("chinh").textContent = "Your home PC is off. Starting the backup…";
+  $("phu").textContent = "This takes about 10 seconds.";
+  for (let lan = 0; lan < 3; lan++) if (await song(DU_PHONG, 40)) return sangDuPhong();
+  $("chinh").textContent = "Can't reach the home PC or the backup.";
+  $("phu").textContent = "Check this device's connection, then reload. You can also open one yourself:";
+  $("aPC").href = PC; $("aDP").href = DU_PHONG; $("aDP").target = "_top";
+  $("nut").hidden = false;
+})();
+</script>
+</body>
+</html>
